@@ -2,7 +2,7 @@
 
 [![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/unaiayora/automatizador-contactos)
 
-**Para entregársela a Diego en 10 minutos, sin configurar nada:** [docs/ENTREGA.md](docs/ENTREGA.md)
+**Para entregársela a Diego en 10 minutos, sin configurar nada:** [docs/ENTREGA.md](docs/ENTREGA.md). A Diego solo se le pasa un enlace: `https://contactos-diego.onrender.com/guia` (guía pública con la instalación, cómo meter sus contactos y cómo funciona).
 
 App web instalable en el móvil (PWA) que automatiza el método de trabajo de Diego con sus ~2.000 contactos de WhatsApp Business:
 

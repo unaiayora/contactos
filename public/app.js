@@ -107,6 +107,7 @@ function pintarLogin() {
       <label class="campo">Contraseña<input type="password" name="password" autocomplete="current-password" required></label>
       <button class="btn primario enorme" style="margin-top:16px">Entrar</button>
       <div class="error oculto"></div>
+      <a class="enlace-guia centrado" href="/guia">¿Primera vez? Mira cómo funciona</a>
     </form></div>`;
   $('input[name=password]').focus();
 }
@@ -124,6 +125,7 @@ function pintarConfigurar() {
       <label class="campo">Repite la contraseña<input type="password" name="repetir" autocomplete="new-password" minlength="8" required></label>
       <button class="btn primario enorme" style="margin-top:18px">Empezar</button>
       <div class="error oculto"></div>
+      <a class="enlace-guia centrado" href="/guia" target="_blank" rel="noopener">¿Qué es esto? Mira cómo funciona</a>
     </form></div>`;
   $('input[name=nombre]').focus();
 }
@@ -168,7 +170,7 @@ function tarjetaTarea(t, { totalPasos, destacada = false, posicion = '' } = {}) 
       ${t.tipo === 'seguimiento'
         ? `<button class="btn" data-accion="respondio" data-id="${c.id}">${I.chat}<span>Respondió</span></button>`
         : `<button class="btn" data-accion="hablado" data-id="${c.id}">${I.check}<span>Ya hablé</span></button>`}
-      <button class="btn" data-accion="saltar" data-id="${t.id}">${I.saltar}<span>Saltar</span></button>
+      <button class="btn" data-accion="saltar" data-id="${t.id}" data-tipo="${t.tipo}">${I.saltar}<span>Saltar</span></button>
     </div>
   </div>`;
 }
@@ -218,6 +220,26 @@ function tarjetaInstalar() {
     <button class="btn fantasma" data-accion="ocultar-instalar">Ahora no</button></div></div>`;
 }
 
+/** Lista de primeros pasos hasta que la app está lista para usarse. */
+function tarjetaPrimerosPasos(d) {
+  if (localStorage.getItem('pasos-ocultos')) return '';
+  const permiso = 'Notification' in window ? Notification.permission : 'no';
+  const instalar = esInstalada() ? '' : eventoInstalar && !esIOS()
+    ? '<button class="btn mini primario" data-accion="instalar">Instalar</button>'
+    : `<span class="meta">${esIOS() ? 'Compartir ⬆️ → «Añadir a pantalla de inicio»' : 'Menú ⋮ → «Instalar aplicación»'}</span>`;
+  const pasos = [
+    ['Instala la app en el móvil', esInstalada(), instalar],
+    ['Activa los avisos', permiso === 'granted', '<button class="btn mini" data-accion="activar-push">Activar</button>'],
+    ['Mete tus contactos', d.totalContactos > 0, '<a class="btn mini" href="#/ajustes/importar">Importar</a>'],
+    ['Mira cómo funciona (5 min)', !!localStorage.getItem('guia-vista'), '<a class="btn mini" href="/guia" target="_blank" rel="noopener">Ver guía</a>'],
+  ];
+  const hechos = pasos.filter((p) => p[1]).length;
+  if (hechos === pasos.length) return '';
+  return `<div class="tarjeta primeros-pasos"><div class="fila"><b class="crece">🚀 Primeros pasos</b><span class="meta">${hechos} de ${pasos.length}</span></div>
+    ${pasos.map(([t, ok, accion], i) => `<div class="paso ${ok ? 'hecho' : ''}"><span class="marca">${ok ? '✓' : i + 1}</span><span class="crece">${t}</span>${ok ? '' : accion}</div>`).join('')}
+    <button class="btn mini fantasma" data-accion="ocultar-pasos" style="margin-top:4px;padding-left:0">Ocultar</button></div>`;
+}
+
 async function vistaHoy() {
   const d = await api('/hoy');
   const p = d.progreso;
@@ -230,10 +252,11 @@ async function vistaHoy() {
 
   let html = `<header class="cabecera fija"><div class="crece"><h1>Hoy</h1><div class="sub">${esc(fecha[0].toUpperCase() + fecha.slice(1))}</div></div>
     <div class="contador" aria-label="${p.hechos} de ${p.objetivo}"><b>${p.hechos}</b>/${p.objetivo}</div>
+    <a class="icono-btn" href="/guia#hoy" target="_blank" rel="noopener" aria-label="Ayuda" style="text-decoration:none;font-weight:700">?</a>
     <button class="icono-btn" data-accion="recargar" aria-label="Actualizar">${I.recargar}</button>
     <div class="progreso-fijo"><div style="width:${pctHoy * 100}%"></div></div></header>`;
 
-  html += tarjetaInstalar();
+  html += tarjetaPrimerosPasos(d);
 
   html += `<div class="tarjeta"><div class="objetivo">${anillo(p.hechos, p.objetivo)}
     <div class="crece"><div class="grande">${p.hechos} <span class="meta" style="font-size:1rem">de ${p.objetivo}</span></div>
@@ -335,9 +358,34 @@ async function vistaContactos() {
   await cargarContactos();
 }
 
+/** Selector de contactos del móvil (Chrome en Android). En iPhone no existe. */
+const hayAgenda = () => 'contacts' in navigator && 'ContactsManager' in window;
+
+async function elegirDeAgenda(form) {
+  try {
+    const [c] = await navigator.contacts.select(['name', 'tel'], { multiple: false });
+    if (!c) return;
+    if (c.name?.[0]) form.querySelector('[name=nombre]').value = c.name[0];
+    if (c.tel?.[0]) form.querySelector('[name=telefono]').value = c.tel[0];
+  } catch (err) { fallo(err); }
+}
+
+async function importarDeAgenda(form) {
+  try {
+    const elegidos = await navigator.contacts.select(['name', 'tel'], { multiple: true });
+    const filas = elegidos.filter((c) => c.tel?.length).map((c) => `"${String(c.name?.[0] || '').replaceAll('"', '""')}";"${c.tel[0]}"`);
+    if (!filas.length) return;
+    const lista = form.querySelector('[name=lista]').value;
+    const r = await api('/importar', { method: 'POST', body: { formato: 'csv', contenido: `nombre;telefono\n${filas.join('\n')}`, lista } });
+    $('#resultado-importar').innerHTML = `✅ ${r.creados} nuevos · ${r.actualizados} ya existían · ${r.invalidos} con teléfono no válido`;
+    toast(`${r.creados} contactos añadidos`);
+  } catch (err) { fallo(err); }
+}
+
 function modalNuevoContacto() {
   abrirModal(`<form data-form="nuevo-contacto">
     <h2>Nuevo contacto</h2>
+    ${hayAgenda() ? '<button type="button" class="btn ancho" data-accion="elegir-agenda" style="margin-top:8px">📱 Elegir de la agenda</button>' : ''}
     <label class="campo">Nombre<input type="text" name="nombre" autocomplete="off" placeholder="Nombre y apellidos"></label>
     <label class="campo">Teléfono<input type="tel" name="telefono" required placeholder="600 11 22 33" inputmode="tel"></label>
     <div class="campo" style="margin-top:12px;font-size:.85rem;color:var(--text-2);font-weight:600">¿Dónde lo guardas?</div>
@@ -398,11 +446,10 @@ async function vistaContacto(id) {
     ${c.decision_motivo ? `<div class="tarjeta" style="margin-top:14px"><h3>${esc(MOTIVOS[c.decision_motivo])}</h3><div class="acciones">${botonesDecision(c)}</div></div>` : ''}
     <div class="seccion lista-tarjetas">
       ${estadoSeguimiento(c, d.totalPasos)}
-      <div class="tarjeta"><h3>Lista</h3>
-        <select data-cambio="lista" data-id="${c.id}" style="margin-top:8px">
-          ${Object.entries(NOMBRES_LISTA).map(([v, t]) => `<option value="${v}" ${c.lista === v ? 'selected' : ''}>${t}</option>`).join('')}
-        </select>
-        <div class="acciones"><button class="btn mini" data-accion="hablado" data-id="${c.id}">He hablado con él hoy</button>
+      <div class="tarjeta"><h3>¿Dónde lo tienes?</h3>
+        <div class="selector-lista">${[['seguimiento', '🔥 Seguimiento'], ['posible', '📇 Posible cliente'], ['cliente', '✅ Cliente'], ['baja', '🚫 Baja']].map(([v, t]) =>
+          `<button class="btn ${c.lista === v ? 'activo' : ''}" data-accion="mover-lista" data-id="${c.id}" data-valor="${v}" ${c.lista === v ? 'aria-pressed="true"' : ''}>${t}</button>`).join('')}</div>
+        <div class="acciones"><button class="btn mini" data-accion="hablado" data-id="${c.id}">Hoy hemos hablado</button>
         ${c.lista !== 'seguimiento' ? `<button class="btn mini" data-accion="respondio" data-id="${c.id}">Me ha respondido</button>` : ''}</div>
       </div>
       <div class="tarjeta"><h3>Registrar</h3><div class="registrar" style="margin-top:8px">
@@ -552,6 +599,7 @@ async function vistaAjustes(seccion) {
   $('#app').innerHTML = `
     <header class="cabecera fija"><div class="crece"><h1>Ajustes</h1><div class="sub">Los cambios se guardan solos</div></div></header>
     <div class="lista-bloques">
+    <a class="tarjeta enlace-ayuda" href="/guia" target="_blank" rel="noopener"><span class="emoji-grande">📖</span><span class="crece"><b>Cómo funciona la app</b><span class="meta">Guía de 5 minutos: instalar, meter contactos, tu día</span></span><span class="flecha">›</span></a>
     ${tarjetaInstalar()}
     ${bloque('avisos-movil', '🔔 Notificaciones', estadoPermiso, `
       <div class="meta">Te aviso cuando alguien responde, cuando hay que decidir algo y con el resumen del día.
@@ -589,10 +637,12 @@ async function vistaAjustes(seccion) {
       ${chk('aviso_mensajes_otros', 'Avisarme de cualquier mensaje', 'También de contactos que no están en seguimiento (con la API conectada).')}</form>`)}
 
     ${bloque('importar', '📥 Importar contactos', 'Agenda del móvil (.vcf) o Excel (.csv)', `<form data-form="importar">
-      <div class="meta">Desde el móvil: Contactos → Exportar (.vcf). Desde Excel o Google: CSV con columnas nombre, teléfono y, si quieres, lista y último contacto. Los repetidos no se duplican.</div>
+      <div class="meta">Saca la agenda del móvil a un archivo <b>.vcf</b> y súbelo aquí. También vale un Excel guardado como CSV. Los repetidos no se duplican.</div>
+      <a class="enlace-guia" href="/guia#contactos" target="_blank" rel="noopener">📖 Cómo sacar los contactos del móvil, paso a paso</a>
       <label class="subir"><input type="file" name="archivo" accept=".csv,.vcf,.txt,text/csv,text/vcard,text/x-vcard" required><span>📄 Elegir archivo</span></label>
       <label class="campo">Guardar como<select name="lista"><option value="posible">Posible cliente</option><option value="cliente">Cliente</option></select></label>
-      <button class="btn primario ancho" style="margin-top:12px">Importar</button><div id="resultado-importar" class="meta" style="margin-top:8px"></div></form>`)}
+      <button class="btn primario ancho" style="margin-top:12px">Importar</button>
+      ${hayAgenda() ? '<button type="button" class="btn ancho" style="margin-top:8px" data-accion="importar-agenda">📱 O elegir varios de la agenda</button>' : ''}<div id="resultado-importar" class="meta" style="margin-top:8px"></div></form>`)}
 
     ${bloque('whatsapp', '📱 Conexión con WhatsApp', e.apiConfigurada ? 'API oficial (automático)' : 'Semiautomático (con un toque)', `
       <div class="meta">${e.apiConfigurada ? 'Los mensajes pueden salir solos y las respuestas se detectan automáticamente.' : 'Pulsas «Enviar» y WhatsApp se abre con el mensaje escrito. Para el modo automático hay que conectar la API oficial (guía ALTA-META en el repositorio).'}</div>
@@ -663,9 +713,44 @@ async function accion(el, e) {
       return;
     }
     case 'saltar':
+      if (el.dataset.tipo === 'reactivacion') {
+        return abrirModal(`<h2>¿Por qué lo saltas?</h2>
+          <div class="opciones-saltar">
+            <button class="btn" data-accion="saltar-motivo" data-id="${id}" data-valor="reciente"><b>💬 Hablamos hace poco</b><span>No volverá a salir hasta dentro de 3 meses</span></button>
+            <button class="btn" data-accion="saltar-motivo" data-id="${id}" data-valor=""><b>⏭️ Hoy no</b><span>Saldrá otro día</span></button>
+            <button class="btn" data-accion="saltar-motivo" data-id="${id}" data-valor="baja"><b>🚫 No escribirle más</b><span>Pasa a Baja y no recibe más mensajes</span></button>
+          </div>
+          <button class="btn fantasma ancho" data-accion="cerrar-modal">Cancelar</button>`);
+      }
       await api(`/tareas/${id}/saltar`, { method: 'POST', body: {} });
       toast('Saltado', { deshacer: () => api(`/tareas/${id}/deshacer`, { method: 'POST', body: {} }).then(recargarVista).catch(fallo) });
       return recargarVista();
+    case 'saltar-motivo': {
+      cerrarModal();
+      if (valor === 'baja') {
+        const tarea = await api(`/tareas/${id}/saltar`, { method: 'POST', body: {} });
+        await api(`/contactos/${tarea.tarea.contacto_id}/lista`, { method: 'POST', body: { lista: 'baja' } });
+        toast('Pasado a Baja. Te entra otro en su lugar.');
+      } else if (valor === 'reciente') {
+        await api(`/tareas/${id}/saltar`, { method: 'POST', body: { motivo: 'reciente' } });
+        toast('Anotado. No saldrá en 3 meses; te entra otro.');
+      } else {
+        await api(`/tareas/${id}/saltar`, { method: 'POST', body: {} });
+        toast('Saltado', { deshacer: () => api(`/tareas/${id}/deshacer`, { method: 'POST', body: {} }).then(recargarVista).catch(fallo) });
+      }
+      return recargarVista();
+    }
+    case 'mover-lista': {
+      if (el.classList.contains('activo')) return;
+      if (valor === 'seguimiento' && !confirm('Empieza el seguimiento automático: el primer mensaje te aparecerá en Hoy. ¿Seguimos?')) return;
+      if (valor === 'baja' && !confirm('No volverá a recibir mensajes. ¿Seguimos?')) return;
+      await api(`/contactos/${id}/lista`, { method: 'POST', body: { lista: valor } });
+      toast(valor === 'seguimiento' ? '🔥 En seguimiento: el primer mensaje está en Hoy' : `Movido a ${NOMBRES_LISTA[valor]}`);
+      return recargarVista();
+    }
+    case 'elegir-agenda': return elegirDeAgenda(el.closest('form'));
+    case 'importar-agenda': return importarDeAgenda(el.closest('form'));
+    case 'ocultar-pasos': localStorage.setItem('pasos-ocultos', '1'); el.closest('.primeros-pasos')?.remove(); return;
     case 'deshacer':
       await api(`/tareas/${id}/deshacer`, { method: 'POST', body: {} });
       return recargarVista();

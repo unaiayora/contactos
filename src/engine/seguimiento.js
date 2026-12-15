@@ -130,7 +130,12 @@ function avanzarSecuencia(contactoId, pasoHecho, now) {
 }
 
 /** Saltar una tarea. En Seguimiento cuenta como "paso hecho sin enviar" para no bloquear la secuencia. */
-export function saltarTarea(tareaId, now = Date.now()) {
+/**
+ * Saltar una tarea. En reactivación, motivo 'reciente' = "hablamos hace poco": se apunta como
+ * contactado hoy (sin contar para el objetivo), así no vuelve a salir hasta dentro de 3 meses.
+ * Sin motivo, el contacto sigue en la base y puede volver a salir otro día.
+ */
+export function saltarTarea(tareaId, now = Date.now(), { motivo } = {}) {
   return tx(() => {
     const db = getDb();
     const t = db.prepare('SELECT * FROM tareas WHERE id = ?').get(Number(tareaId));
@@ -138,6 +143,9 @@ export function saltarTarea(tareaId, now = Date.now()) {
     if (t.estado !== 'pendiente') return t;
     db.prepare("UPDATE tareas SET estado = 'saltado', hecho_en = ? WHERE id = ?").run(now, t.id);
     if (t.tipo === 'seguimiento') avanzarSecuencia(t.contacto_id, t.paso, now);
+    if (t.tipo === 'reactivacion' && motivo === 'reciente') {
+      db.prepare('UPDATE contactos SET ultimo_contacto = MAX(COALESCE(ultimo_contacto, 0), ?) WHERE id = ?').run(now, t.contacto_id);
+    }
     return db.prepare('SELECT * FROM tareas WHERE id = ?').get(t.id);
   });
 }

@@ -111,7 +111,7 @@ api.post('/tareas/:id/enviado', (req, res) => {
   const t = marcarEnviada(req.params.id, { canal: 'enlace' });
   res.json({ ok: true, tarea: t });
 });
-api.post('/tareas/:id/saltar', (req, res) => res.json({ ok: true, tarea: saltarTarea(req.params.id) }));
+api.post('/tareas/:id/saltar', (req, res) => res.json({ ok: true, tarea: saltarTarea(req.params.id, Date.now(), { motivo: req.body?.motivo }) }));
 api.post('/tareas/:id/deshacer', (req, res) => res.json({ ok: true, tarea: deshacerTarea(req.params.id) }));
 api.post('/tareas/:id/texto', (req, res) => {
   const texto = String(req.body?.texto || '').trim().slice(0, 4096);

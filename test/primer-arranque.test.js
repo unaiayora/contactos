@@ -49,3 +49,11 @@ test('primer arranque: crear contraseña, entrar, cambiarla', async () => {
   r = await pedir('/api/login', { method: 'POST', body: { password: 'nueva-clave-1' } });
   assert.equal(r.status, 200);
 });
+
+test('la guía es pública (sin contraseña)', async () => {
+  for (const ruta of ['/guia', '/instalar']) {
+    const r = await fetch(base + ruta);
+    assert.equal(r.status, 200);
+    assert.match(await r.text(), /Mete tus contactos de WhatsApp/);
+  }
+});

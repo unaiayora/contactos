@@ -54,6 +54,8 @@ export function crearApp() {
   app.use(express.json({ limit: '15mb' }));
 
   app.get('/health', (req, res) => res.json({ ok: true }));
+  // Guía pública (sin contraseña): el enlace que se le pasa al comercial.
+  app.get(['/guia', '/ayuda', '/instalar'], (req, res) => res.sendFile(path.join(config.root, 'public', 'guia.html'), { headers: { 'Cache-Control': 'no-cache' } }));
 
   // ── Sesión ──
   app.post('/api/login', (req, res) => {

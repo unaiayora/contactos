@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0f766e">
+  <title>Cómo funciona tu app de contactos</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icons/icono.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/icons/icono-180.png">
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/guia.css">
+  <script src="/guia.js" defer></script>
+</head>
+<body class="guia">
+<main>
+  <header class="portada">
+    <img src="/icons/icono-192.png" alt="" width="64" height="64">
+    <h1>Tu app de contactos</h1>
+    <p>Te dice cada día <b>a quién escribir</b>, te deja el mensaje escrito y se acuerda de los seguimientos por ti.</p>
+    <a class="btn primario enorme" href="/">Abrir mi app</a>
+    <p class="meta">Guía de 5 minutos. Léela una vez y ya está.</p>
+  </header>
+
+  <nav class="indice" aria-label="Apartados">
+    <a href="#instalar">1. Instalar</a>
+    <a href="#contactos">2. Tus contactos</a>
+    <a href="#hoy">3. Tu día</a>
+    <a href="#seguimiento">4. Seguimiento</a>
+    <a href="#panel">5. Panel</a>
+    <a href="#dudas">Dudas</a>
+  </nav>
+
+  <div class="selector" role="group" aria-label="Tu móvil">
+    <span>Mi móvil es:</span>
+    <button type="button" data-movil="android">Android</button>
+    <button type="button" data-movil="iphone">iPhone</button>
+  </div>
+
+  <!-- 1 ─────────────────────────────────────────── -->
+  <section id="instalar">
+    <h2><span class="num">1</span> Instálala en el móvil <small>1 minuto</small></h2>
+    <ol class="g-pasos solo-android">
+      <li>Abre <b>este enlace en Chrome</b> y pulsa <b>Abrir mi app</b>.</li>
+      <li>La primera vez te pide <b>tu nombre</b> y que <b>crees una contraseña</b>. Apúntala.</li>
+      <li>Pulsa <b>Instalar</b> en la tarjeta verde de arriba (o menú <b>⋮</b> → <b>Instalar aplicación</b>). Te queda un icono como cualquier app.</li>
+      <li>Ábrela siempre <b>desde el icono</b>.</li>
+      <li>Ve a <b>Ajustes → Notificaciones → Activar aquí</b> y acepta. Pulsa <b>Probar</b>: te tiene que llegar un aviso.</li>
+    </ol>
+    <ol class="g-pasos solo-iphone">
+      <li>Abre <b>este enlace en Safari</b> (en Chrome de iPhone no funcionan los avisos) y pulsa <b>Abrir mi app</b>.</li>
+      <li>La primera vez te pide <b>tu nombre</b> y que <b>crees una contraseña</b>. Apúntala.</li>
+      <li>Pulsa el botón <b>Compartir</b> <span class="tecla">⬆️</span> (abajo en el centro) → baja → <b>Añadir a pantalla de inicio</b> → <b>Añadir</b>.</li>
+      <li>Cierra Safari y abre la app <b>desde el icono nuevo</b>. Si no, en iPhone no llegan los avisos.</li>
+      <li>Ve a <b>Ajustes → Notificaciones → Activar aquí</b> y pulsa <b>Permitir</b>. Pulsa <b>Probar</b> para comprobarlo.</li>
+    </ol>
+  </section>
+
+  <!-- 2 ─────────────────────────────────────────── -->
+  <section id="contactos">
+    <h2><span class="num">2</span> Mete tus contactos de WhatsApp <small>3 minutos, una sola vez</small></h2>
+    <div class="nota">
+      <b>¿Por qué desde la agenda?</b> WhatsApp Business no deja sacar la lista de chats, pero tus contactos de WhatsApp
+      son <b>los de la agenda del móvil</b>. Así que los sacas de la agenda en un archivo y lo subes a la app. Todos de golpe.
+    </div>
+
+    <h3>Paso A · Saca la agenda a un archivo</h3>
+    <div class="solo-android">
+      <p class="sub-movil">Contactos de Google (la mayoría de Android)</p>
+      <ol class="g-pasos">
+        <li>Abre la app <b>Contactos</b>.</li>
+        <li>Abajo, <b>Arreglar y gestionar</b> (en versiones antiguas: menú <b>☰</b> → <b>Ajustes</b>).</li>
+        <li><b>Exportar a archivo</b> → elige tu cuenta → <b>Guardar</b>.</li>
+        <li>Se guarda un archivo <code>contacts.vcf</code> en <b>Descargas</b>.</li>
+      </ol>
+      <p class="sub-movil">Samsung</p>
+      <ol class="g-pasos">
+        <li>App <b>Contactos</b> → menú <b>☰</b> → <b>Gestionar contactos</b>.</li>
+        <li><b>Importar o exportar contactos</b> → <b>Exportar</b> → <b>Almacenamiento interno</b> → <b>Exportar</b>.</li>
+      </ol>
+    </div>
+    <div class="solo-iphone">
+      <ol class="g-pasos">
+        <li>Abre la app <b>Contactos</b>.</li>
+        <li>Arriba a la izquierda, pulsa <b>Listas</b>.</li>
+        <li><b>Mantén el dedo</b> sobre <b>Todos los contactos</b> → <b>Exportar</b>.</li>
+        <li><b>Guardar en Archivos</b> → <b>En mi iPhone</b> → <b>Guardar</b>.</li>
+      </ol>
+      <p class="meta">¿No te sale «Exportar»? Actualiza el iPhone (iOS 16 o más nuevo) o hazlo desde icloud.com → Contactos → seleccionar todo → Exportar vCard.</p>
+    </div>
+
+    <h3>Paso B · Súbelo a la app</h3>
+    <ol class="g-pasos">
+      <li>En la app: <b>Ajustes → Importar contactos</b>.</li>
+      <li>Pulsa <b>Elegir archivo</b> y busca el archivo <code>.vcf</code> <span class="solo-android">en Descargas</span><span class="solo-iphone">en Archivos</span>.</li>
+      <li>En «Guardar como» deja <b>Posible cliente</b> y pulsa <b>Importar</b>.</li>
+    </ol>
+    <p class="meta">2.000 contactos tardan unos segundos. Si lo importas dos veces no se duplica nada.</p>
+
+    <h3>Paso C · Coloca a cada uno en su sitio</h3>
+    <ul class="lista">
+      <li><b>Los que están receptivos ahora</b> (tu carpeta de Seguimiento): pestaña <b>Contactos</b> → búscalo → tócalo → <b>Pasar a Seguimiento</b>.</li>
+      <li><b>Tus clientes</b>: igual, → <b>Es cliente</b>. No reciben mensajes de reactivación salvo que lo actives en Ajustes.</li>
+      <li><b>Contactos nuevos</b> a partir de ahora: botón <b>+</b> en Contactos.<span class="solo-android"> Con <b>Elegir de la agenda</b> no tienes que escribir el número.</span></li>
+    </ul>
+
+    <div class="nota aviso">
+      <b>Importante los primeros días.</b> La agenda no dice cuándo hablaste por última vez con cada persona, así que al principio
+      la app los trata a todos como «hace más de 3 meses». Si te sale alguien con quien hablaste hace poco, pulsa
+      <b>Saltar → Hablamos hace poco</b> y no volverá a salir en 3 meses. Te entra otro en su lugar.
+    </div>
+    <details class="extra"><summary>¿Tienes un Excel con las fechas? Mejor todavía</summary>
+      <p>Guárdalo como <b>CSV</b> con estas columnas (la primera fila con los títulos):</p>
+      <pre>nombre;teléfono;lista;último contacto
+Ana García;600112233;posible;15/03/2026
+Luis Pérez;611223344;cliente;02/11/2026</pre>
+      <p>La <b>lista</b> puede ser <i>seguimiento</i>, <i>posible</i> o <i>cliente</i>. Con la fecha, la app sabe a quién le toca primero desde el primer día.</p>
+    </details>
+    <details class="extra"><summary>¿Y los que te escribieron pero no tienes guardados?</summary>
+      <p>Esos no están en la agenda, solo en WhatsApp. Guárdalos en la agenda (o añádelos con el <b>+</b> de la app) y ya entran.</p>
+    </details>
+  </section>
+
+  <!-- 3 ─────────────────────────────────────────── -->
+  <section id="hoy">
+    <h2><span class="num">3</span> Tu día: la pestaña «Hoy»</h2>
+    <p>Abre la app por la mañana y ve de arriba abajo. Arriba a la derecha tienes tu contador del día: <span class="pastilla"><b>12</b>/40</span></p>
+
+    <div class="bloques">
+      <div class="bloque-guia"><b>🤔 Tienes que decidir</b><p>Alguien respondió y la conversación ya terminó. Elige qué hacer con él con un toque.</p></div>
+      <div class="bloque-guia"><b>🔥 Seguimiento</b><p>Los mensajes de seguimiento que tocan hoy a tus contactos nuevos.</p></div>
+      <div class="bloque-guia"><b>📇 Reactivar (+3 meses)</b><p>Tu lista de hoy: gente con la que no hablas desde hace más de 3 meses. Se acabó bajar hasta el final de los chats.</p></div>
+    </div>
+
+    <h3>Enviar un mensaje: 3 toques</h3>
+    <ol class="g-pasos">
+      <li>Pulsa <b class="verde">Enviar por WhatsApp</b>. Se abre WhatsApp en el chat de esa persona con el mensaje <b>ya escrito</b>.</li>
+      <li>Si quieres, cámbialo. Pulsa <b>enviar</b> en WhatsApp.</li>
+      <li>Vuelve a la app. Ya está apuntado, el contador sube y te sale el siguiente.</li>
+    </ol>
+
+    <h3>Los otros botones</h3>
+    <ul class="lista">
+      <li><b>Editar</b>: cambia el texto antes de enviarlo.</li>
+      <li><b>Ya hablé</b>: le has llamado o le has visto. Cuenta para tu objetivo y no vuelve a salir en 3 meses.</li>
+      <li><b>Saltar</b>: te pregunta por qué. <i>Hablamos hace poco</i> (no sale en 3 meses), <i>Hoy no</i> (saldrá otro día) o <i>No escribirle más</i>.</li>
+      <li><b>Respondió</b> (en Seguimiento): te ha contestado. Se para el piloto automático con esa persona.</li>
+    </ul>
+    <p class="meta">¿Te has equivocado? Abajo sale un aviso con <b>Deshacer</b> durante unos segundos.</p>
+  </section>
+
+  <!-- 4 ─────────────────────────────────────────── -->
+  <section id="seguimiento">
+    <h2><span class="num">4</span> Seguimiento en piloto automático</h2>
+    <p>Para contactos nuevos que están receptivos. Tú solo los guardas en <b>Seguimiento</b>; la app se acuerda del resto.</p>
+    <ol class="linea">
+      <li><b>Día 1</b> · Guardas el contacto en Seguimiento. El primer mensaje sale al momento, ya escrito.</li>
+      <li><b>Días 2 a 5</b> · Si no contesta, cada día te aparece en Hoy el siguiente mensaje (son 5, los cambias en Ajustes).</li>
+      <li class="si"><b>Si responde</b> · Se para el piloto. Hablas con él tranquilamente. Cuando acabéis, la app te pregunta: <i>Lo llevo yo · Seguir automático · Posible cliente · Es cliente · Baja</i>.</li>
+      <li class="no"><b>Si no responde a ninguno</b> · Pasa solo a <b>Posible cliente</b> y volverá a tu lista de reactivar dentro de 3 meses.</li>
+    </ol>
+  </section>
+
+  <!-- 5 ─────────────────────────────────────────── -->
+  <section id="panel">
+    <h2><span class="num">5</span> Panel: ¿llegas al objetivo?</h2>
+    <ul class="lista">
+      <li>Cada vez que hagas una <b>visita</b>, veas una <b>factura</b> o cierres un <b>contrato</b>, pulsa su botón arriba del Panel. Un toque.</li>
+      <li>El Panel te dice <b>cuántos contratos llevas</b>, cuántos <b>harás a final de mes</b> a este ritmo y la <b>probabilidad de llegar</b> a tu objetivo.</li>
+      <li>Si no llegas, te dice <b>cuántas visitas más</b> necesitas.</li>
+    </ul>
+    <p class="meta">Los objetivos (contratos al mes, visitas a la semana, comisión) se cambian en Ajustes.</p>
+  </section>
+
+  <section id="avisos">
+    <h2>🔔 Lo que te avisa al móvil</h2>
+    <ul class="lista">
+      <li><b>Por la mañana</b>: a cuántos te toca escribir hoy.</li>
+      <li><b>Por la tarde</b>: si todavía no has llegado a tu objetivo.</li>
+      <li><b>Cuando tienes que decidir</b> qué hacer con alguien que respondió.</li>
+    </ul>
+  </section>
+
+  <!-- Dudas ─────────────────────────────────────── -->
+  <section id="dudas">
+    <h2>Dudas</h2>
+    <details class="extra"><summary>¿Me pueden bloquear el WhatsApp?</summary>
+      <p>Los mensajes los envías <b>tú, desde tu WhatsApp, como siempre</b>: la app solo te los deja escritos. Aun así, no pases de 40-50 al día a gente que hace tiempo que no te habla. La app ya cambia el texto entre varias versiones para que no todos reciban el mismo.</p></details>
+    <details class="extra"><summary>¿La app lee mis conversaciones?</summary>
+      <p>No. La app no ve tu WhatsApp: solo sabe lo que tú le marcas (enviado, respondió…). Más adelante se puede conectar a la API oficial de WhatsApp para que detecte las respuestas sola.</p></details>
+    <details class="extra"><summary>¿Puedo cambiar los mensajes?</summary>
+      <p>Sí: <b>Ajustes → Mensajes de seguimiento</b> y <b>Mensajes de reactivación</b>. Escribe <code>{nombre}</code> donde quieras el nombre del contacto y <code>{mi_nombre}</code> para el tuyo.</p></details>
+    <details class="extra"><summary>¿Puedo escribir a más de 40 al día?</summary>
+      <p>Sí: al final de la lista tienes <b>Añadir 10 más</b>. Y en Ajustes cambias el objetivo diario, los días y el horario.</p></details>
+    <details class="extra"><summary>¿Dónde están mis datos? ¿Y si cambio de móvil?</summary>
+      <p>En tu servidor privado, no en el móvil. Si cambias de móvil, abres el enlace, entras con tu contraseña y está todo. Puedes descargar una copia en <b>Ajustes → Cuenta y copias</b>.</p></details>
+    <details class="extra"><summary>He olvidado la contraseña</summary>
+      <p>Habla con quien te instaló la app: puede ponerte una nueva desde el servidor en un minuto. No se pierde nada.</p></details>
+  </section>
+
+  <div class="final">
+    <a class="btn primario enorme" href="/">Abrir mi app</a>
+  </div>
+</main>
+</body>
+</html>

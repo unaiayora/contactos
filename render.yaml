@@ -3,7 +3,7 @@
 # No hace falta configurar nada más: al abrir la app por primera vez se crea la contraseña.
 services:
   - type: web
-    name: automatizador-contactos
+    name: contactos-diego   # la dirección será https://contactos-diego.onrender.com
     runtime: docker
     plan: starter          # el plan gratuito no permite disco persistente (se perderían los datos)
     region: frankfurt

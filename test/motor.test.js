@@ -181,6 +181,21 @@ test('Hablar con alguien a mano cuenta para el objetivo y reinicia su reloj', ()
   assert.equal(obtenerContacto(c.id).ultimo_contacto, T0 + HORA);
 });
 
+test('Saltar «hablamos hace poco» saca al contacto 3 meses y la cola se rellena con otro', () => {
+  guardarAjustes({ objetivo_diario: 1 });
+  const a = crearContacto({ nombre: 'A', telefono: '655000001', ultimo_contacto: T0 - 300 * DIA }, T0);
+  crearContacto({ nombre: 'B', telefono: '655000002', ultimo_contacto: T0 - 200 * DIA }, T0);
+  asegurarColaDelDia(T0);
+  const tA = pendientes(a.id, 'reactivacion')[0];
+  saltarTarea(tA.id, T0 + HORA, { motivo: 'reciente' });
+  assert.equal(obtenerContacto(a.id).ultimo_contacto, T0 + HORA);
+  assert.equal(progresoHoy(T0 + HORA).hechos, 0, 'no cuenta para el objetivo');
+  asegurarColaDelDia(T0 + HORA);
+  const cola = getDb().prepare("SELECT c.nombre FROM tareas t JOIN contactos c ON c.id = t.contacto_id WHERE t.estado = 'pendiente'").all().map((r) => r.nombre);
+  assert.deepEqual(cola, ['B']);
+  assert.equal(contarElegibles(T0 + 2 * DIA), 0, 'A no vuelve a salir');
+});
+
 test('Cola: no se genera en fin de semana', () => {
   crearContacto({ nombre: 'X', telefono: '644000001' }, T0);
   const sabado = Date.UTC(2026, 11, 19, 10, 0);

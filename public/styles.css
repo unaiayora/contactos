@@ -337,3 +337,24 @@ code.copiable { -webkit-user-select: all; user-select: all; word-break: break-al
 .hoja h2 { font-size: 1.2rem; margin-bottom: 4px; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 .compacta .meta { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ═══════════════ Guía, primeros pasos y listas (v1.2) ═══════════════ */
+.enlace-guia { display: block; margin: 10px 0 2px; color: var(--primary); font-weight: 600; font-size: .9rem; text-decoration: none; }
+.enlace-guia.centrado { text-align: center; margin-top: 16px; }
+.enlace-ayuda { display: flex; align-items: center; gap: 12px; text-decoration: none; color: inherit; }
+.enlace-ayuda .meta { display: block; }
+.enlace-ayuda .flecha { font-size: 1.6rem; color: var(--text-3); }
+.emoji-grande { font-size: 1.7rem; }
+.primeros-pasos { margin-bottom: 12px; border-color: var(--primary); }
+.primeros-pasos .paso { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--border); min-height: 48px; }
+.primeros-pasos .paso:last-of-type { border-bottom: 0; }
+.primeros-pasos .marca { flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-size: .8rem; font-weight: 700; background: var(--primary-soft); color: var(--primary); }
+.primeros-pasos .paso.hecho .marca { background: var(--primary); color: #fff; }
+.primeros-pasos .paso.hecho .crece { color: var(--text-3); text-decoration: line-through; }
+.primeros-pasos .paso .meta { font-size: .75rem; text-align: right; max-width: 45%; }
+.selector-lista { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+.selector-lista .btn { font-size: .88rem; padding: 0 8px; }
+.selector-lista .btn.activo { background: var(--primary); border-color: var(--primary); color: #fff; }
+.opciones-saltar { display: grid; gap: 8px; margin: 12px 0; }
+.opciones-saltar .btn { flex-direction: column; align-items: flex-start; text-align: left; padding: 12px 14px; min-height: 64px; gap: 2px; }
+.opciones-saltar .btn span { font-weight: 400; font-size: .82rem; color: var(--text-2); }

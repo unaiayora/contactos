@@ -39,7 +39,7 @@ export function rellenarCola(total, now = Date.now()) {
     const aj = getAjustes();
     const hoy = fechaLocal(now);
     const ya = db
-      .prepare("SELECT COUNT(*) AS n FROM tareas WHERE tipo = 'reactivacion' AND fecha = ? AND estado != 'caducado' AND estado != 'cancelado'")
+      .prepare("SELECT COUNT(*) AS n FROM tareas WHERE tipo = 'reactivacion' AND fecha = ? AND estado IN ('pendiente', 'enviado')")
       .get(hoy).n;
     const faltan = total - ya;
     if (faltan <= 0) return 0;
