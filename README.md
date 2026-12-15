@@ -2,7 +2,7 @@
 
 [![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/unaiayora/automatizador-contactos)
 
-**Para entregársela a Diego en 10 minutos, sin configurar nada:** [docs/ENTREGA.md](docs/ENTREGA.md). A Diego solo se le pasa un enlace: `https://contactos-diego.onrender.com/guia` (guía pública con la instalación, cómo meter sus contactos y cómo funciona).
+**Para entregársela a Diego gratis (Render Free + copia de los datos en GitHub):** [docs/ENTREGA.md](docs/ENTREGA.md). A Diego solo se le pasa un enlace: `https://contactos-diego.onrender.com/guia` (guía pública con la instalación, cómo meter sus contactos y cómo funciona).
 
 App web instalable en el móvil (PWA) que automatiza el método de trabajo de Diego con sus ~2.000 contactos de WhatsApp Business:
 
@@ -50,7 +50,7 @@ npm install
 npm start                   # http://localhost:3000
 ```
 
-No hace falta archivo `.env`. La primera vez que se abre la app pide el nombre y crea la contraseña. Las claves de sesión y de notificaciones se generan solas en `data/secretos.json`. El `.env` (ver `.env.example`) solo hace falta para fijar valores a mano o para conectar la API de WhatsApp.
+No hace falta archivo `.env`. La primera vez que se abre la app pide el nombre y crea la contraseña. Las claves de sesión y de notificaciones se generan solas y se guardan en la base de datos. El `.env` (ver `.env.example`) solo hace falta para fijar valores a mano o para conectar la API de WhatsApp.
 
 - Entrega en un clic (Render): [docs/ENTREGA.md](docs/ENTREGA.md)
 - Otras formas de desplegar (VPS, Railway…): [docs/DESPLIEGUE.md](docs/DESPLIEGUE.md)

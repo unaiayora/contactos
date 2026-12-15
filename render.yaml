@@ -1,18 +1,19 @@
-# Despliegue en un clic en Render (https://render.com).
-# Crea el servicio web con un disco persistente para la base de datos.
-# No hace falta configurar nada más: al abrir la app por primera vez se crea la contraseña.
+# Despliegue GRATIS en Render (https://render.com), plan Free.
+#
+# El plan Free no tiene disco: los datos se guardan solos en un repositorio PRIVADO de GitHub
+# (COPIA_GITHUB_TOKEN + COPIA_GITHUB_REPO; ver docs/ENTREGA.md) y se recuperan al reiniciar.
+# El servidor se visita a sí mismo cada 10 min para no dormirse (las 750 h gratis al mes
+# alcanzan para tenerlo encendido todo el mes, si es tu único servicio gratuito).
+#
+# La contraseña de la app se crea al abrirla por primera vez.
 services:
   - type: web
     name: contactos-diego   # la dirección será https://contactos-diego.onrender.com
     runtime: docker
-    plan: starter          # el plan gratuito no permite disco persistente (se perderían los datos)
+    plan: free
     region: frankfurt
     healthCheckPath: /health
     autoDeploy: true
-    disk:
-      name: datos
-      mountPath: /data
-      sizeGB: 1
     envVars:
       - key: NODE_ENV
         value: production
@@ -20,14 +21,12 @@ services:
         value: /data
       - key: ZONA_HORARIA
         value: Europe/Madrid
+      - key: MANTENER_DESPIERTO
+        value: "1"
       - key: SESSION_SECRET
         generateValue: true
-      # Opcional, para el modo automático (ver docs/ALTA-META.md)
-      - key: WA_TOKEN
-        sync: false
-      - key: WA_PHONE_NUMBER_ID
-        sync: false
-      - key: WA_APP_SECRET
-        sync: false
-      - key: WA_VERIFY_TOKEN
-        sync: false
+      # Copia automática de los datos (imprescindible en el plan Free)
+      - key: COPIA_GITHUB_REPO
+        sync: false          # p. ej. unaiayora/contactos-diego-datos
+      - key: COPIA_GITHUB_TOKEN
+        sync: false          # token fine-grained con acceso SOLO a ese repositorio

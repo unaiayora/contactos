@@ -21,6 +21,7 @@ import { importar, exportarCsv } from '../importar.js';
 import { guardarSuscripcion, borrarSuscripcion, notificar, pushConfigurado, numSuscripciones } from '../push.js';
 import { fechaLocal } from '../time.js';
 
+import { estadoCopia, copiaConfigurada, hacerCopia } from '../copia.js';
 export const api = express.Router();
 
 const db = () => getDb();
@@ -234,8 +235,15 @@ function estadoConexiones(req) {
     webhookUrl: base ? `${base}/webhook` : null,
     push: pushConfigurado(),
     dispositivos: numSuscripciones(),
+    copia: estadoCopia(),
   };
 }
+
+api.post('/sistema/copia', async (req, res) => {
+  if (!copiaConfigurada()) throw new ErrorUsuario('La copia en GitHub no está configurada');
+  const ok = await hacerCopia({ forzar: true });
+  res.json({ ok, copia: estadoCopia() });
+});
 
 api.get('/ajustes', (req, res) => {
   res.json({ ajustes: getAjustes(), plantillas: todasLasPlantillas(), estado: estadoConexiones(req), passwordEditable: !config.appPassword });

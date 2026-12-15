@@ -1,41 +1,35 @@
-// Configuración cero: si no se han definido en el entorno, genera y guarda (una sola vez)
-// el secreto de sesión y las claves de notificaciones push dentro de DATA_DIR.
-// Así la app se puede desplegar y entregar sin tocar ningún archivo .env.
+// Configuración cero: si no se han definido en el entorno, genera (una sola vez) el secreto de
+// sesión y las claves de notificaciones push y los guarda DENTRO de la base de datos.
+// Así viajan con la copia de seguridad: en un alojamiento sin disco (Render Free) se recuperan
+// al reiniciar y ni se cierra la sesión ni dejan de llegar los avisos.
+// Se llama después de iniciarDb().
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import webpush from 'web-push';
 import { config } from './config.js';
+import { getSistema, setSistema } from './db.js';
 
 export function prepararSecretos() {
-  const archivo = path.join(config.dataDir, 'secretos.json');
-  let s = {};
-  try {
-    s = JSON.parse(fs.readFileSync(archivo, 'utf8'));
-  } catch {
-    s = {};
+  let s = getSistema('secretos', null);
+  if (!s) {
+    // Versiones anteriores los guardaban en DATA_DIR/secretos.json: se migran.
+    try {
+      s = JSON.parse(fs.readFileSync(path.join(config.dataDir, 'secretos.json'), 'utf8'));
+    } catch {
+      s = {};
+    }
   }
-  let cambiado = false;
+  const antes = JSON.stringify(s);
 
   if (!config.sessionSecret) {
-    if (!s.sessionSecret) {
-      s.sessionSecret = crypto.randomBytes(32).toString('hex');
-      cambiado = true;
-    }
+    s.sessionSecret ||= crypto.randomBytes(32).toString('hex');
     config.sessionSecret = s.sessionSecret;
   }
-
   if (!config.vapid.publicKey || !config.vapid.privateKey) {
-    if (!s.vapid?.publicKey) {
-      s.vapid = webpush.generateVAPIDKeys();
-      cambiado = true;
-    }
+    if (!s.vapid?.publicKey) s.vapid = webpush.generateVAPIDKeys();
     config.vapid.publicKey = s.vapid.publicKey;
     config.vapid.privateKey = s.vapid.privateKey;
   }
-
-  if (cambiado) {
-    fs.mkdirSync(config.dataDir, { recursive: true });
-    fs.writeFileSync(archivo, JSON.stringify(s, null, 2), { mode: 0o600 });
-  }
+  if (JSON.stringify(s) !== antes || !getSistema('secretos', null)) setSistema('secretos', s);
 }

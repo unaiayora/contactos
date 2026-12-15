@@ -10,6 +10,7 @@ import {
 } from './auth.js';
 import { guardarAjustes } from './ajustes.js';
 import { prepararSecretos } from './secretos.js';
+import { copiaConfigurada, restaurarCopia, arrancarCopias } from './copia.js';
 import { configurarPush } from './push.js';
 import { verificarFirma, procesarWebhook } from './whatsapp/webhook.js';
 import { arrancarPlanificador } from './engine/planificador.js';
@@ -132,13 +133,40 @@ export function crearApp() {
 
 const esPrincipal = process.argv[1] && path.resolve(process.argv[1]) === path.resolve(config.root, 'src', 'server.js');
 if (esPrincipal) {
+  const archivoDb = path.join(config.dataDir, 'automatizador.db');
+  if (copiaConfigurada()) {
+    try {
+      const r = await restaurarCopia(archivoDb);
+      console.log(r === 'local' ? 'Copia en GitHub activa (usando la base de datos local).' : r === 'sin-copias' ? 'Copia en GitHub activa (aún no hay copias).' : `Datos recuperados de la copia ${r}.`);
+    } catch (err) {
+      // Mejor no arrancar que arrancar vacía y pisar las copias buenas. Render reintentará.
+      console.error(`No se pudo recuperar la copia de GitHub: ${err.message}`);
+      process.exit(1);
+    }
+  } else if (process.env.RENDER && !process.env.RENDER_DISK) {
+    console.warn('AVISO: sin COPIA_GITHUB_TOKEN/COPIA_GITHUB_REPO los datos se perderán al reiniciar el servidor gratuito.');
+  }
+  iniciarDb(archivoDb);
   prepararSecretos();
   configurarPush();
-  iniciarDb(path.join(config.dataDir, 'automatizador.db'));
   if (!hayPassword()) console.log('Primer arranque: abre la app en el navegador para crear tu contraseña.');
   const app = crearApp();
   app.listen(config.port, () => {
     console.log(`Automatizador en marcha: http://localhost:${config.port}`);
   });
   arrancarPlanificador();
+  arrancarCopias();
+  mantenerDespierto();
+}
+
+/**
+ * Render Free duerme el servidor tras 15 min sin visitas, y dormido no envía avisos ni prepara
+ * la cola. Con MANTENER_DESPIERTO=1 se visita a sí mismo cada 10 min (las 750 h gratis al mes
+ * alcanzan para un servicio encendido todo el mes).
+ */
+function mantenerDespierto() {
+  const url = process.env.RENDER_EXTERNAL_URL || config.publicUrl;
+  if (!['1', 'true', 'si', 'sí'].includes((process.env.MANTENER_DESPIERTO || '').toLowerCase()) || !url) return;
+  setInterval(() => { fetch(`${url.replace(/\/$/, '')}/health`).catch(() => {}); }, 10 * 60_000).unref?.();
+  console.log('Manteniendo el servidor despierto (visita cada 10 min).');
 }

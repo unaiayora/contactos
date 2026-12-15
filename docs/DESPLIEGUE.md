@@ -12,7 +12,7 @@ Para usar la app en el móvil, recibir notificaciones y conectar los webhooks de
 
 ## Variables de entorno (todas opcionales)
 
-Sin variables, la contraseña se crea en el primer arranque desde la app, y la sesión y las claves de notificaciones se generan solas en `DATA_DIR/secretos.json` (por eso el disco tiene que ser persistente).
+Sin variables, la contraseña se crea en el primer arranque desde la app, y la sesión y las claves de notificaciones se generan solas y se guardan en la base de datos. Sin disco persistente (p. ej. Render Free), configura la copia en GitHub (`COPIA_GITHUB_TOKEN` y `COPIA_GITHUB_REPO`, ver [ENTREGA.md](ENTREGA.md)) para no perder los datos al reiniciar.
 
 | Variable | Obligatoria | Qué es |
 |---|---|---|
@@ -21,6 +21,9 @@ Sin variables, la contraseña se crea en el primer arranque desde la app, y la s
 | `SESSION_SECRET` | No | Se genera sola si falta |
 | `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` | No | Se generan solas si faltan. **No cambiarlas después**: los móviles suscritos dejarían de recibir avisos. |
 | `VAPID_SUBJECT` | Para los avisos | `mailto:` con un correo de contacto |
+| `COPIA_GITHUB_TOKEN` / `COPIA_GITHUB_REPO` | Sin disco, sí | Copia automática de la base de datos en un repositorio privado de GitHub |
+| `COPIA_MINUTOS` | No | Cada cuánto se sube la copia si hay cambios (por defecto 2) |
+| `MANTENER_DESPIERTO` | No | `1` para que se visite a sí mismo cada 10 min (Render Free) |
 | `DATA_DIR` | Recomendada | Ruta del disco persistente (en Docker: `/data`) |
 | `ZONA_HORARIA` | No | Por defecto `Europe/Madrid` (ojo con Canarias: `Atlantic/Canary`) |
 | `WA_*` | Solo modo API | Ver [ALTA-META.md](ALTA-META.md) |

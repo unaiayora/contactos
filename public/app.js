@@ -662,7 +662,11 @@ async function vistaAjustes(seccion) {
         <label class="campo">Contraseña actual<input type="password" name="actual" autocomplete="current-password" required></label>
         <label class="campo">Nueva contraseña (mín. 8)<input type="password" name="nueva" autocomplete="new-password" minlength="8" required></label>
         <button class="btn ancho" style="margin-top:10px">Cambiar contraseña</button></form>` : ''}
-      <div class="acciones-2" style="margin-top:14px"><a class="btn" href="/api/exportar/contactos.csv">⬇️ Contactos (CSV)</a><a class="btn" href="/api/exportar/copia.json">⬇️ Copia completa</a></div>
+      <div class="aviso-caja ${e.copia.activa && !e.copia.error ? 'info' : ''}" style="margin-top:14px">${e.copia.activa
+        ? (e.copia.error ? `⚠️ La última copia en la nube falló: ${esc(e.copia.error.mensaje)}` : `☁️ Copia automática en la nube activa${e.copia.ultima ? ` · última ${esc(haceCuanto(e.copia.ultima))}` : ''}`)
+        : 'Sin copia automática en la nube. Descarga una copia de vez en cuando.'}
+        ${e.copia.activa ? '<div><button class="btn mini fantasma" data-accion="copia-ahora" style="padding-left:0">Hacer copia ahora</button></div>' : ''}</div>
+      <div class="acciones-2" style="margin-top:10px"><a class="btn" href="/api/exportar/contactos.csv">⬇️ Contactos (CSV)</a><a class="btn" href="/api/exportar/copia.json">⬇️ Copia completa</a></div>
       <button class="btn ancho peligro" style="margin-top:10px" data-accion="salir">Cerrar sesión</button>`)}
     </div>`;
   if (seccion) $(`#b-${CSS.escape(seccion)}`)?.scrollIntoView({ block: 'start' });
@@ -750,6 +754,11 @@ async function accion(el, e) {
     }
     case 'elegir-agenda': return elegirDeAgenda(el.closest('form'));
     case 'importar-agenda': return importarDeAgenda(el.closest('form'));
+    case 'copia-ahora': {
+      const r = await api('/sistema/copia', { method: 'POST', body: {} });
+      toast(r.ok ? 'Copia guardada ☁️' : 'No se pudo hacer la copia');
+      return recargarVista();
+    }
     case 'ocultar-pasos': localStorage.setItem('pasos-ocultos', '1'); el.closest('.primeros-pasos')?.remove(); return;
     case 'deshacer':
       await api(`/tareas/${id}/deshacer`, { method: 'POST', body: {} });
