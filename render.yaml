@@ -1,0 +1,33 @@
+# Despliegue en un clic en Render (https://render.com).
+# Crea el servicio web con un disco persistente para la base de datos.
+# No hace falta configurar nada más: al abrir la app por primera vez se crea la contraseña.
+services:
+  - type: web
+    name: automatizador-contactos
+    runtime: docker
+    plan: starter          # el plan gratuito no permite disco persistente (se perderían los datos)
+    region: frankfurt
+    healthCheckPath: /health
+    autoDeploy: true
+    disk:
+      name: datos
+      mountPath: /data
+      sizeGB: 1
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATA_DIR
+        value: /data
+      - key: ZONA_HORARIA
+        value: Europe/Madrid
+      - key: SESSION_SECRET
+        generateValue: true
+      # Opcional, para el modo automático (ver docs/ALTA-META.md)
+      - key: WA_TOKEN
+        sync: false
+      - key: WA_PHONE_NUMBER_ID
+        sync: false
+      - key: WA_APP_SECRET
+        sync: false
+      - key: WA_VERIFY_TOKEN
+        sync: false
