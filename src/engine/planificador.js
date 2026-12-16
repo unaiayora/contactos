@@ -39,11 +39,12 @@ function avisosDelDia(now) {
   }
 }
 
-let ocupado = false;
+const ocupado = new WeakSet(); // por base de datos (una por comercial en Cloudflare)
 
 export async function tick(now = Date.now()) {
-  if (ocupado) return;
-  ocupado = true;
+  const db = getDb();
+  if (ocupado.has(db)) return;
+  ocupado.add(db);
   try {
     asegurarColaDelDia(now);
     procesarSeguimientos(now);
@@ -53,7 +54,7 @@ export async function tick(now = Date.now()) {
   } catch (e) {
     console.error('[planificador]', e);
   } finally {
-    ocupado = false;
+    ocupado.delete(db);
   }
 }
 

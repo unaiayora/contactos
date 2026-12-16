@@ -5,6 +5,8 @@ const $ = (s, r = document) => r.querySelector(s);
 /** true en la versión publicada en GitHub Pages: todo funciona dentro del móvil, sin servidor. */
 const LOCAL = !!window.MODO_LOCAL;
 const local = () => import('./nav/servidor.js');
+/** true en la versión en la nube (Cloudflare): cuentas por comercial, avisos y copias automáticas. */
+const NUBE = !!window.MODO_NUBE;
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const nf = new Intl.NumberFormat('es-ES');
 const pct = (p) => (p === null || p === undefined ? '—' : p > 0 && p < 0.005 ? '<1 %' : `${Math.round(p * 100)} %`);
@@ -60,7 +62,7 @@ async function api(ruta, { method = 'GET', body } = {}) {
     headers: body !== undefined ? { 'Content-Type': 'application/json' } : {},
     body: body !== undefined ? JSON.stringify(body) : undefined,
   });
-  if (r.status === 401 && ruta !== '/login') {
+  if (r.status === 401 && !['/login', '/registro', '/password'].includes(ruta)) {
     pintarLogin();
     throw new Error('Sesión caducada');
   }
@@ -116,7 +118,30 @@ function pintarEstructura() {
     </div></nav>`;
 }
 
+/** Nube: crear cuenta o entrar (cada comercial tiene la suya, con sus propios datos). */
+function pintarCuenta(modo = localStorage.getItem('tiene-cuenta') ? 'entrar' : 'registro') {
+  cerrarModal();
+  const registro = modo === 'registro';
+  $('#raiz').innerHTML = `
+    <div class="login"><form class="tarjeta" data-form="${registro ? 'registro' : 'login'}">
+      <div class="marca"><img src="icons/icono-192.png" alt=""><div><h1>${registro ? '¡Bienvenido! 👋' : 'Hola de nuevo 👋'}</h1><div class="meta">${registro ? 'Crea tu cuenta en 1 minuto. Es gratis.' : 'Entra con tu email y tu contraseña'}</div></div></div>
+      ${esIOS() && !esInstalada() ? '<div class="aviso-caja" style="margin-bottom:6px"><b>En iPhone:</b> primero pulsa Compartir ⬆️ → «Añadir a pantalla de inicio» y abre la app desde el icono. Si no, no te llegarán los avisos.</div>' : ''}
+      ${registro ? `<label class="campo">¿Cómo te llamas?<input type="text" name="nombre" autocomplete="name" placeholder="Diego García" required>
+        <span class="ayuda">Sale en tus mensajes: «Hola Ana, soy Diego…»</span></label>` : ''}
+      <label class="campo">Email<input type="email" name="email" autocomplete="email" inputmode="email" autocapitalize="off" required></label>
+      <label class="campo">${registro ? 'Crea una contraseña' : 'Contraseña'}<input type="password" name="password" autocomplete="${registro ? 'new-password' : 'current-password'}" ${registro ? 'minlength="8"' : ''} required>
+        ${registro ? '<span class="ayuda">Mínimo 8 caracteres. Con ella entras desde cualquier móvil.</span>' : ''}</label>
+      <button class="btn primario enorme" style="margin-top:16px">${registro ? 'Crear mi cuenta' : 'Entrar'}</button>
+      <div class="error oculto"></div>
+      <button type="button" class="btn fantasma ancho" style="margin-top:8px" data-accion="cambiar-cuenta" data-valor="${registro ? 'entrar' : 'registro'}">${registro ? 'Ya tengo cuenta → Entrar' : '¿Primera vez? Crear cuenta'}</button>
+      ${registro ? '' : '<details class="extra" style="margin-top:6px"><summary>He olvidado la contraseña</summary><p class="meta">Pídesela a quien te pasó la app: puede ponerte una nueva en un minuto. Tus contactos no se pierden.</p></details>'}
+      <a class="enlace-guia centrado" href="guia.html" target="_blank" rel="noopener">¿Qué es esto? Mira cómo funciona</a>
+    </form></div>`;
+  $(registro ? 'input[name=nombre]' : 'input[name=email]').focus();
+}
+
 function pintarLogin() {
+  if (NUBE) return pintarCuenta('entrar');
   cerrarModal();
   $('#raiz').innerHTML = `
     <div class="login"><form class="tarjeta" data-form="login">
@@ -609,7 +634,7 @@ function filaPlantilla(tipo, p, i) {
 }
 
 async function vistaAjustes(seccion) {
-  const { ajustes: a, plantillas, estado: e, passwordEditable } = await api('/ajustes');
+  const { ajustes: a, plantillas, estado: e, passwordEditable, cuenta, copias } = await api('/ajustes');
   const num = (k, t, extra = '') => `<label class="campo">${t}<input type="number" inputmode="numeric" name="${k}" value="${esc(a[k])}" ${extra}></label>`;
   const chk = (k, t, d = '') => `<label class="interruptor"><span><b style="font-weight:600">${t}</b>${d ? `<br><span class="meta">${d}</span>` : ''}</span><input type="checkbox" role="switch" name="${k}" ${a[k] ? 'checked' : ''}></label>`;
   const permiso = 'Notification' in window ? Notification.permission : 'no-soportado';
@@ -642,7 +667,7 @@ async function vistaAjustes(seccion) {
     ${bloque('seguimiento', '🔥 Seguimiento', `Cada ${a.dias_entre_seguimientos} día(s) · fin tras ${a.horas_fin_conversacion} h sin hablar`, `<form data-form="ajustes">
       <div class="rejilla-2">${num('dias_entre_seguimientos', 'Días entre mensajes', 'min="1" max="14"')}${num('espera_final_dias', 'Espera tras el último', 'min="0" max="30"')}</div>
       ${num('horas_fin_conversacion', 'Horas sin mensajes para dar la conversación por terminada', 'min="1" max="168"')}
-      ${LOCAL ? '' : chk('envio_auto_seguimiento', 'Envío automático (con la API)', 'Con la API de WhatsApp conectada, los mensajes de seguimiento salen solos.')}</form>`)}
+      ${LOCAL || NUBE ? '' : chk('envio_auto_seguimiento', 'Envío automático (con la API)', 'Con la API de WhatsApp conectada, los mensajes de seguimiento salen solos.')}</form>`)}
 
     ${bloque('msg-seguimiento', '💬 Mensajes de seguimiento', `${plantillas.filter((p) => p.tipo === 'seguimiento').length} mensajes`,
       editorPlantillas('seguimiento', plantillas.filter((p) => p.tipo === 'seguimiento'), 'Uno por paso. Usa {nombre} para el nombre del contacto y {mi_nombre} para el tuyo. Si no responde tras el último, pasa a posible cliente.'))}
@@ -667,7 +692,7 @@ async function vistaAjustes(seccion) {
       <button class="btn primario ancho" style="margin-top:12px">Importar</button>
       ${hayAgenda() ? '<button type="button" class="btn ancho" style="margin-top:8px" data-accion="importar-agenda">📱 O elegir varios de la agenda</button>' : ''}<div id="resultado-importar" class="meta" style="margin-top:8px"></div></form>`)}
 
-    ${LOCAL ? '' : bloque('whatsapp', '📱 Conexión con WhatsApp', e.apiConfigurada ? 'API oficial (automático)' : 'Semiautomático (con un toque)', `
+    ${LOCAL || NUBE ? '' : bloque('whatsapp', '📱 Conexión con WhatsApp', e.apiConfigurada ? 'API oficial (automático)' : 'Semiautomático (con un toque)', `
       <div class="meta">${e.apiConfigurada ? 'Los mensajes pueden salir solos y las respuestas se detectan automáticamente.' : 'Pulsas «Enviar» y WhatsApp se abre con el mensaje escrito. Para el modo automático hay que conectar la API oficial (guía ALTA-META en el repositorio).'}</div>
       <div class="meta" style="margin-top:6px">Respuestas automáticas: ${e.webhooksConfigurados ? '✅ activas' : '— no (marca «Respondió» a mano)'}</div>
       ${e.webhookUrl ? `<div class="meta" style="margin-top:6px">URL del webhook: <code class="copiable">${esc(e.webhookUrl)}</code></div>` : ''}
@@ -680,7 +705,27 @@ async function vistaAjustes(seccion) {
       ${e.apiConfigurada ? `<div class="meta" style="margin-top:10px">Justo después de conectar (máximo 24 h, una sola vez):</div>
         <div class="acciones-2"><button class="btn" data-accion="sincronizar" data-tipo="smb_app_state_sync">Importar agenda</button><button class="btn" data-accion="sincronizar" data-tipo="history">Importar historial</button></div>` : ''}`)}
 
-    ${LOCAL ? bloque('cuenta', '💾 Copias de seguridad', localStorage.getItem('ultima-copia') ? `Última: ${haceCuanto(Number(localStorage.getItem('ultima-copia')))}` : 'Aún no has hecho ninguna', `
+    ${NUBE ? bloque('copias', '💾 Copias de seguridad', copias?.copias?.length ? `Automáticas · última ${haceCuanto(copias.copias.find((c) => c.tipo === 'diaria')?.creada || copias.copias[0].creada)}` : 'Automáticas, cada día', `
+      <div class="meta">Todo se guarda en tu cuenta al momento: si pierdes o cambias de móvil, entras con tu email y lo tienes todo. Además, cada día se guarda sola una copia y se guardan las de los últimos 14 días, por si borras algo sin querer.</div>
+      ${copias?.error ? `<div class="aviso-caja" style="margin-top:10px">⚠️ La última copia automática falló: ${esc(copias.error)}. Descarga una copia.</div>` : ''}
+      <div class="lista-copias">${(copias?.copias || []).map((c) => `<div class="fila copia">
+        <div class="crece"><b>${c.tipo === 'antes' ? '↩️ Antes de recuperar' : '📅 ' + esc(new Intl.DateTimeFormat('es-ES', { weekday: 'short', day: 'numeric', month: 'short' }).format(new Date(c.creada)))}</b>
+          <div class="meta">${nf.format(c.contactos)} contactos · ${esc(haceCuanto(c.creada))}</div></div>
+        <button class="btn mini" data-accion="descargar" data-ruta="/copias/${esc(c.id)}" aria-label="Descargar">⬇️</button>
+        <button class="btn mini" data-accion="recuperar-copia" data-id="${esc(c.id)}">Recuperar</button></div>`).join('') || '<div class="meta">La primera copia se guarda hoy.</div>'}</div>
+      <button class="btn ancho" style="margin-top:10px" data-accion="copia-nube">☁️ Guardar copia ahora</button>
+      <div class="acciones-2" style="margin-top:10px"><button class="btn" data-accion="descargar" data-ruta="/exportar/copia">⬇️ Descargar copia</button><button class="btn" data-accion="descargar" data-ruta="/exportar/contactos.csv">⬇️ Excel (CSV)</button></div>
+      <form data-form="recuperar" style="margin-top:12px"><div class="meta">¿Tienes una copia descargada (.json)?</div><label class="subir"><input type="file" name="archivo" accept=".json,application/json" required><span>Elegir copia</span></label>
+        <button class="btn ancho" style="margin-top:8px">♻️ Recuperar esta copia</button></form>`) : ''}
+    ${NUBE ? bloque('cuenta', '👤 Tu cuenta', esc(cuenta?.email || ''), `
+      <div class="meta">Entras con <b>${esc(cuenta?.email || '')}</b> desde cualquier móvil o el ordenador y ves lo mismo. Tus datos solo los ves tú.</div>
+      <button class="btn primario ancho" style="margin-top:12px" data-accion="invitar">📲 Invitar a un compañero</button>
+      <div class="meta" style="margin-top:6px">Le llega el enlace por WhatsApp; crea su propia cuenta y tiene sus propios contactos.</div>
+      <form data-form="password" style="margin-top:14px">
+        <label class="campo">Contraseña actual<input type="password" name="actual" autocomplete="current-password" required></label>
+        <label class="campo">Nueva contraseña (mín. 8)<input type="password" name="nueva" autocomplete="new-password" minlength="8" required></label>
+        <button class="btn ancho" style="margin-top:10px">Cambiar contraseña</button></form>
+      <button class="btn ancho peligro" style="margin-top:14px" data-accion="salir">Cerrar sesión</button>`) : LOCAL ? bloque('cuenta', '💾 Copias de seguridad', localStorage.getItem('ultima-copia') ? `Última: ${haceCuanto(Number(localStorage.getItem('ultima-copia')))}` : 'Aún no has hecho ninguna', `
       <div class="meta">Tus datos están <b>solo en este móvil</b>. Descarga una copia cada semana y guárdala en Drive, iCloud o en un chat de WhatsApp contigo mismo. Si cambias de móvil o se borra algo, la recuperas aquí.</div>
       <button class="btn primario ancho" style="margin-top:12px" data-accion="descargar" data-ruta="/exportar/copia">⬇️ Descargar copia</button>
       <form data-form="recuperar"><label class="subir"><input type="file" name="archivo" accept=".sqlite,.db,application/octet-stream,application/vnd.sqlite3" required><span>Elegir copia</span></label>
@@ -782,12 +827,34 @@ async function accion(el, e) {
     }
     case 'elegir-agenda': return elegirDeAgenda(el.closest('form'));
     case 'importar-agenda': return importarDeAgenda(el.closest('form'));
+    case 'cambiar-cuenta': return pintarCuenta(valor);
+    case 'invitar': {
+      const url = new URL('./', location.href).href;
+      const texto = 'Te paso la app que uso para mis contactos de WhatsApp: te dice a quién escribir cada día y hace los seguimientos sola. Crea tu cuenta gratis aquí:';
+      if (navigator.share) { await navigator.share({ title: 'App de contactos', text: texto, url }).catch(() => {}); return; }
+      await navigator.clipboard?.writeText(`${texto} ${url}`);
+      toast('Enlace copiado. Pégalo en WhatsApp 📋');
+      return;
+    }
+    case 'copia-nube': {
+      await api('/copias', { method: 'POST', body: {} });
+      toast('Copia guardada en la nube ☁️');
+      return recargarVista();
+    }
+    case 'recuperar-copia': {
+      if (!confirm('Tus datos volverán a como estaban en esa copia. Antes se guarda una copia de cómo están ahora, por si te arrepientes. ¿Seguimos?')) return;
+      const r = await api(`/copias/${id}/recuperar`, { method: 'POST', body: {} });
+      toast(`Copia recuperada: ${r.contactos} contactos ✅`);
+      location.hash = '#/hoy';
+      return;
+    }
     case 'copia-ahora': {
       const r = await api('/sistema/copia', { method: 'POST', body: {} });
       toast(r.ok ? 'Copia guardada ☁️' : 'No se pudo hacer la copia');
       return recargarVista();
     }
     case 'descargar':
+      if (NUBE && el.dataset.ruta.startsWith('/copias/')) { location.href = `api${el.dataset.ruta}`; return; }
       await descargar(el.dataset.ruta);
       if (el.dataset.ruta === '/exportar/copia') { toast('Copia descargada 💾'); return recargarVista(); }
       return;
@@ -869,6 +936,7 @@ async function accion(el, e) {
       toast('Pedido a WhatsApp. Los datos irán llegando en los próximos minutos.');
       return;
     case 'salir':
+      if (!confirm('¿Cerrar sesión en este móvil? Tus datos siguen guardados en tu cuenta.')) return;
       await api('/logout', { method: 'POST', body: {} });
       return pintarLogin();
     default:
@@ -918,9 +986,32 @@ document.addEventListener('submit', async (e) => {
   const datos = Object.fromEntries(new FormData(f));
   try {
     switch (f.dataset.form) {
+      case 'registro': {
+        try {
+          await api('/registro', { method: 'POST', body: datos });
+          localStorage.setItem('tiene-cuenta', '1');
+          pintarEstructura();
+          location.hash = '#/hoy';
+          await router();
+        } catch (err) {
+          const caja = f.querySelector('.error');
+          caja.textContent = err.message;
+          caja.classList.remove('oculto');
+        }
+        break;
+      }
       case 'recuperar': {
         const archivo = f.querySelector('[name=archivo]').files[0];
         if (!archivo) break;
+        if (NUBE) {
+          let copia;
+          try { copia = JSON.parse(await archivo.text()); } catch { throw new Error('Ese archivo no es una copia de esta app (tiene que ser el .json que descargaste)'); }
+          if (!confirm('Se sustituirán TODOS tus datos por los de la copia. Antes se guarda una copia de cómo están ahora. ¿Seguimos?')) break;
+          const r = await api('/recuperar', { method: 'POST', body: copia });
+          toast(`Copia recuperada: ${r.contactos} contactos ✅`);
+          location.hash = '#/hoy';
+          break;
+        }
         if (!confirm('Se sustituirán TODOS los datos de este móvil por los de la copia. ¿Seguimos?')) break;
         const n = await (await local()).recuperar(new Uint8Array(await archivo.arrayBuffer()));
         toast(`Copia recuperada: ${n} contactos ✅`);
@@ -944,11 +1035,12 @@ document.addEventListener('submit', async (e) => {
       case 'password':
         await api('/password', { method: 'POST', body: datos });
         f.reset();
-        toast('Contraseña cambiada ✅');
+        toast(NUBE ? 'Contraseña cambiada ✅ En tus otros móviles tendrás que entrar con la nueva.' : 'Contraseña cambiada ✅');
         break;
       case 'login': {
         try {
-          await api('/login', { method: 'POST', body: { password: datos.password } });
+          await api('/login', { method: 'POST', body: NUBE ? { email: datos.email, password: datos.password } : { password: datos.password } });
+          localStorage.setItem('tiene-cuenta', '1');
           pintarEstructura();
           await router();
         } catch (err) {
@@ -1041,7 +1133,7 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catc
   try {
     const { activa, configurada } = LOCAL ? await api('/sesion') : await fetch('api/sesion', { credentials: 'same-origin' }).then((r) => r.json());
     if (!configurada) return pintarConfigurar();
-    if (!activa) return pintarLogin();
+    if (!activa) return NUBE ? pintarCuenta() : pintarLogin();
     pintarEstructura();
     await router();
   } catch (err) {

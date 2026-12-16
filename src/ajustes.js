@@ -57,18 +57,22 @@ const TIPOS = {
   aviso_mensajes_otros: 'bool',
 };
 
-let cache = null;
+// Caché por base de datos (en Cloudflare hay una por comercial).
+let caches = new WeakMap();
 
 export function getAjustes() {
+  const db = getDb();
+  const cache = caches.get(db);
   if (cache) return cache;
   const filas = getDb().prepare('SELECT clave, valor FROM ajustes').all();
   const guardados = Object.fromEntries(filas.map((f) => [f.clave, JSON.parse(f.valor)]));
-  cache = { ...AJUSTES_POR_DEFECTO, ...guardados };
-  return cache;
+  const nuevo = { ...AJUSTES_POR_DEFECTO, ...guardados };
+  caches.set(db, nuevo);
+  return nuevo;
 }
 
 export function limpiarCacheAjustes() {
-  cache = null;
+  caches = new WeakMap();
 }
 
 /** Valida y guarda. Devuelve los ajustes resultantes. Lanza Error con mensaje legible si algo no es válido. */

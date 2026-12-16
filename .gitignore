@@ -4,3 +4,10 @@ data/
 *.db
 *.db-*
 web/
+
+# Versión en la nube (Cloudflare)
+.dev.vars
+.wrangler/
+web-nube/
+cf/dist/
+.nube-admin

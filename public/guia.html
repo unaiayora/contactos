@@ -19,7 +19,7 @@
     <h1>Tu app de contactos</h1>
     <p>Te dice cada día <b>a quién escribir</b>, te deja el mensaje escrito y se acuerda de los seguimientos por ti.</p>
     <a class="btn primario enorme" href="./">Abrir mi app</a>
-    <p class="meta">Guía de 5 minutos. Léela una vez y ya está. <span class="solo-local">Es gratis y no necesitas contraseña.</span></p>
+    <p class="meta">Guía de 5 minutos. Léela una vez y ya está. <span class="solo-local">Es gratis y no necesitas contraseña.</span><span class="solo-nube">Es gratis. Cada compañero crea su propia cuenta.</span></p>
   </header>
 
   <nav class="indice" aria-label="Apartados">
@@ -42,16 +42,18 @@
     <h2><span class="num">1</span> Instálala en el móvil <small>1 minuto</small></h2>
     <ol class="g-pasos solo-android">
       <li>Abre <b>este enlace en Chrome</b> y pulsa <b>Abrir mi app</b>.</li>
-      <li>La primera vez te pide <b>tu nombre</b><span class="solo-servidor"> y que <b>crees una contraseña</b>. Apúntala</span>.</li>
+      <li class="no-nube">La primera vez te pide <b>tu nombre</b><span class="solo-servidor"> y que <b>crees una contraseña</b>. Apúntala</span>.</li>
+      <li class="solo-nube">Pulsa <b>Crear mi cuenta</b>: tu nombre, tu email y una contraseña. Con ellos entras desde cualquier móvil.</li>
       <li>Pulsa <b>Instalar</b> en la tarjeta verde de arriba (o menú <b>⋮</b> → <b>Instalar aplicación</b>). Te queda un icono como cualquier app.</li>
       <li>Ábrela siempre <b>desde el icono</b>.</li>
-      <li class="solo-servidor">Ve a <b>Ajustes → Notificaciones → Activar aquí</b> y acepta. Pulsa <b>Probar</b>: te tiene que llegar un aviso.</li>
+      <li class="solo-servidor">En <b>Hoy</b>, pulsa <b>Activar</b> en «Activa los avisos» (o <b>Ajustes → Notificaciones</b>) y acepta. Pulsa <b>Probar</b>: te tiene que llegar un aviso.</li>
     </ol>
     <ol class="g-pasos solo-iphone">
       <li>Abre <b>este enlace en Safari</b> y pulsa <b>Abrir mi app</b>.</li>
       <li><b>Antes de nada</b>, pulsa el botón <b>Compartir</b> <span class="tecla">⬆️</span> (abajo en el centro) → baja → <b>Añadir a pantalla de inicio</b> → <b>Añadir</b>.</li>
       <li>Cierra Safari y abre la app <b>desde el icono nuevo</b>. Úsala siempre desde ahí: <span class="solo-local">en iPhone, lo que hagas en Safari no se guarda en la app.</span><span class="solo-servidor">si no, en iPhone no llegan los avisos.</span></li>
-      <li>Te pide <b>tu nombre</b><span class="solo-servidor"> y que <b>crees una contraseña</b>. Apúntala</span>.</li>
+      <li class="no-nube">Te pide <b>tu nombre</b><span class="solo-servidor"> y que <b>crees una contraseña</b>. Apúntala</span>.</li>
+      <li class="solo-nube">Pulsa <b>Crear mi cuenta</b>: tu nombre, tu email y una contraseña.</li>
       <li class="solo-servidor">Ve a <b>Ajustes → Notificaciones → Activar aquí</b> y pulsa <b>Permitir</b>. Pulsa <b>Probar</b> para comprobarlo.</li>
     </ol>
   </section>
@@ -196,10 +198,14 @@ Luis Pérez;611223344;cliente;02/11/2026</pre>
       <p><b>Solo en tu móvil</b>, dentro de la app: nadie más los ve. Por eso, una vez a la semana la app te pide <b>descargar una copia</b> (un toque). Guárdala en Drive, iCloud o mándatela a ti mismo por WhatsApp. Si cambias de móvil, abres la app en el nuevo y en <b>Ajustes → Copias de seguridad → Recuperar</b> eliges ese archivo. <b>No borres los datos del navegador</b> sin tener una copia.</p></details>
     <details class="extra solo-local"><summary>¿Me avisa al móvil?</summary>
       <p>No: la app funciona sin servidor y, con ella cerrada, no puede mandarte avisos. Ábrela cada mañana como haces con WhatsApp: ahí tienes todo lo del día.</p></details>
-    <details class="extra solo-servidor"><summary>¿Dónde están mis datos? ¿Y si cambio de móvil?</summary>
+    <details class="extra solo-nube"><summary>¿Dónde están mis datos? ¿Y si cambio de móvil?</summary>
+      <p>En <b>tu cuenta</b>, guardados al momento en la nube. Nadie más los ve, tampoco tus compañeros. Si cambias de móvil, abres el enlace, pulsas <b>Ya tengo cuenta</b> y está todo. Además, cada día se guarda sola una <b>copia de seguridad</b> (se guardan las de 14 días): si borras algo sin querer, la recuperas en <b>Ajustes → Copias de seguridad</b>.</p></details>
+    <details class="extra solo-nube"><summary>¿Lo pueden usar mis compañeros?</summary>
+      <p>Sí. En <b>Ajustes → Tu cuenta → Invitar a un compañero</b> le mandas el enlace por WhatsApp. Crea su cuenta y tiene <b>sus propios contactos</b>, separados de los tuyos.</p></details>
+    <details class="extra solo-servidor no-nube"><summary>¿Dónde están mis datos? ¿Y si cambio de móvil?</summary>
       <p>En tu servidor privado, no en el móvil. Si cambias de móvil, abres el enlace, entras con tu contraseña y está todo. Puedes descargar una copia en <b>Ajustes → Cuenta y copias</b>.</p></details>
     <details class="extra solo-servidor"><summary>He olvidado la contraseña</summary>
-      <p>Habla con quien te instaló la app: puede ponerte una nueva desde el servidor en un minuto. No se pierde nada.</p></details>
+      <p>Habla con quien te pasó la app: puede ponerte una nueva en un minuto. No se pierde nada.</p></details>
   </section>
 
   <div class="final">

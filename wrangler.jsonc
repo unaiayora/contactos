@@ -1,0 +1,15 @@
+// Versión en la nube (Cloudflare Workers, plan gratuito). Se construye con: node scripts/construir-nube.js
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "contactos",
+  "main": "cf/dist/worker.js",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  "build": { "command": "node scripts/construir-nube.js" },
+  "assets": { "directory": "./web-nube", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
+  "durable_objects": { "bindings": [{ "name": "COMERCIAL", "class_name": "Comercial" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Comercial"] }],
+  "vars": { "ZONA_HORARIA": "Europe/Madrid" },
+  "observability": { "enabled": true }
+}

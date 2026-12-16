@@ -1,6 +1,12 @@
 // Parte común de la base de datos: esquema, datos iniciales y utilidades.
 // La usan la versión de servidor (node:sqlite, src/db.js) y la del navegador (sql.js, nav/db.js).
 let db = null;
+// En Cloudflare cada comercial tiene su propia base de datos: el proveedor devuelve la de la
+// petición en curso (AsyncLocalStorage), así nunca se mezclan los datos de dos comerciales.
+let proveedor = null;
+export function usarProveedorDb(fn) {
+  proveedor = fn;
+}
 
 export const ESQUEMA = `
 CREATE TABLE IF NOT EXISTS contactos (
@@ -116,13 +122,15 @@ export function prepararEsquema(d) {
 }
 
 export function getDb() {
-  if (!db) throw new Error('Base de datos no iniciada');
-  return db;
+  const d = proveedor?.() ?? db;
+  if (!d) throw new Error('Base de datos no iniciada');
+  return d;
 }
 
 /** Ejecuta fn dentro de una transacción. */
 export function tx(fn) {
   const d = getDb();
+  if (d.transaccion) return d.transaccion(fn); // Durable Objects: transactionSync
   if (d.isTransaction) return fn();
   d.exec('BEGIN');
   try {

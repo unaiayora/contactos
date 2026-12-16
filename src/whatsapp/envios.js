@@ -9,7 +9,7 @@ import { marcarEnviada } from '../engine/seguimiento.js';
 import { cloudConfigurado, enviarPlantilla } from './cloud.js';
 import { avisar } from '../push.js';
 
-let enCurso = false;
+const enCurso = new WeakSet(); // por base de datos
 
 export function enviosApiUltimas24h(now = Date.now()) {
   return getDb()
@@ -35,8 +35,8 @@ function pasarAEnlace(tareaId, motivo) {
 
 /** Envía como mucho UN mensaje por llamada, respetando pausas y límites. */
 export async function procesarEnviosApi(now = Date.now()) {
-  if (enCurso) return null;
   const db = getDb();
+  if (enCurso.has(db)) return null;
   const aj = getAjustes();
   const pendientesApi = db.prepare("SELECT COUNT(*) AS n FROM tareas WHERE canal = 'api' AND estado = 'pendiente'").get().n;
   if (!pendientesApi) return null;
@@ -68,7 +68,7 @@ export async function procesarEnviosApi(now = Date.now()) {
     return null;
   }
 
-  enCurso = true;
+  enCurso.add(db);
   try {
     db.prepare('UPDATE tareas SET intentos = intentos + 1 WHERE id = ?').run(t.id);
     const wamid = await enviarPlantilla({
@@ -102,6 +102,6 @@ export async function procesarEnviosApi(now = Date.now()) {
     }
     return { ok: false, tareaId: t.id, error: e.message };
   } finally {
-    enCurso = false;
+    enCurso.delete(db);
   }
 }

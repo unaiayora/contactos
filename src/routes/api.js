@@ -22,6 +22,7 @@ import { guardarSuscripcion, borrarSuscripcion, notificar, pushConfigurado, numS
 import { fechaLocal } from '../time.js';
 
 import { estadoCopia, copiaConfigurada, hacerCopia } from '../copia.js';
+import { exportarDatos, restaurarDatos } from '../copias-datos.js';
 export const api = express.Router();
 
 const db = () => getDb();
@@ -214,11 +215,16 @@ api.get('/exportar/contactos.csv', (req, res) => {
 });
 
 api.get('/exportar/copia.json', (req, res) => {
-  const tablas = ['contactos', 'mensajes', 'tareas', 'plantillas', 'actividades', 'ajustes'];
-  const copia = { version: 1, creada: new Date().toISOString() };
-  for (const t of tablas) copia[t] = db().prepare(`SELECT * FROM ${t}`).all();
-  res.setHeader('Content-Disposition', `attachment; filename="copia-${fechaLocal(Date.now())}.json"`);
-  res.json(copia);
+  res.setHeader('Content-Disposition', `attachment; filename="copia-contactos-${fechaLocal(Date.now())}.json"`);
+  res.json(exportarDatos());
+});
+
+api.post('/recuperar', (req, res) => {
+  try {
+    res.json({ ok: true, contactos: restaurarDatos(req.body) });
+  } catch (e) {
+    throw new ErrorUsuario(e.message);
+  }
 });
 
 // ─────────────────────────── AJUSTES ───────────────────────────
