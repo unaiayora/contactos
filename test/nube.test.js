@@ -57,6 +57,8 @@ function almacen() {
     },
     getAlarm: async () => alarma,
     setAlarm: async (t) => { alarma = t; },
+    deleteAlarm: async () => { alarma = null; },
+    deleteAll: async () => { for (const { name } of db.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all()) db.exec(`DROP TABLE "${name}"`); },
   };
 }
 
@@ -194,6 +196,12 @@ test('contraseña: cambiarla cierra las otras sesiones; restablecer con la clave
   // sus datos siguen ahí
   const c = (await pedir('POST', '/login', { cuerpo: { email: 'luis@ejemplo.es', password: 'otra-clave-2' } })).cookie;
   assert.equal((await pedir('GET', '/contactos', { cookie: c })).datos.total, 1);
+
+  // borrar la cuenta (solo administración)
+  const borrar = (cab) => pedir('POST', '/admin/borrar', { cuerpo: { email: 'luis@ejemplo.es' }, cabeceras: cab });
+  assert.equal((await borrar({})).status, 401);
+  assert.equal((await borrar({ authorization: 'Bearer clave-admin-de-prueba' })).status, 200);
+  assert.equal((await pedir('POST', '/login', { cuerpo: { email: 'luis@ejemplo.es', password: 'otra-clave-2' } })).status, 401);
 });
 
 test('avisos: suscribir el móvil y prueba de notificación', async () => {

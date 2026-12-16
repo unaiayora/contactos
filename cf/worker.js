@@ -295,6 +295,12 @@ export class Comercial extends DurableObject {
         return json({ ok: true });
       }
 
+      if (ruta === '/admin/borrar' && request.headers.get('x-admin')) {
+        if (!this.existe()) return error('No hay ninguna cuenta con ese email', 404);
+        await this.ctx.storage.deleteAlarm();
+        await this.ctx.storage.deleteAll();
+        return json({ ok: true });
+      }
       const c = await this.sesion(request);
       if (!c) {
         if (ruta === '/sesion') return json({ activa: false, configurada: true, nube: true }, 200, { 'set-cookie': cookieBorrar() });

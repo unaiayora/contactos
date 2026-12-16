@@ -1,10 +1,11 @@
 # Automatizador de contactos (WhatsApp) para comercial de energía
 
-**👉 App para Diego (gratis, funciona entera en el móvil):** https://unaiayora.github.io/contactos/guia.html · cómo entregarla: [docs/ENTREGA.md](docs/ENTREGA.md)
+**👉 App para Diego y su equipo (gratis, en Cloudflare):** https://contactos.guitarunai.workers.dev/guia · cómo entregarla y mantenerla: [docs/ENTREGA.md](docs/ENTREGA.md)
 
-Hay dos formas de usar el mismo código:
-- **Versión móvil (la publicada):** web estática en GitHub Pages; la base de datos SQLite vive en el móvil (sql.js + IndexedDB). Se construye con `npm run web` y se publica sola en cada `push` a `main` (`.github/workflows/publicar.yml`). Probar en local: `npm run web:probar` → http://localhost:3001/contactos/
-- **Versión con servidor (opcional):** `npm start`. Añade avisos con la app cerrada, varios dispositivos y la API oficial de WhatsApp. Ver [docs/DESPLIEGUE.md](docs/DESPLIEGUE.md).
+El mismo código funciona de tres formas:
+- **En la nube (la publicada):** Cloudflare Workers + un Durable Object con SQLite por comercial (`cf/`). Cuentas con email, avisos con la app cerrada y copias diarias. Probar en local: `npm run nube:probar`. Publicar: `npm run nube:publicar`.
+- **Con servidor propio:** `npm start` (añade la API oficial de WhatsApp). Ver [docs/DESPLIEGUE.md](docs/DESPLIEGUE.md).
+- **Solo en el móvil:** `npm run web` (sql.js + IndexedDB, sin cuentas ni avisos).
 
 App web instalable en el móvil (PWA) que automatiza el método de trabajo de Diego con sus ~2.000 contactos de WhatsApp Business:
 
