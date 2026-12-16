@@ -11,10 +11,15 @@
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",
     "test": "node --test",
-    "claves": "node scripts/generar-claves.js"
+    "claves": "node scripts/generar-claves.js",
+    "web": "node scripts/construir-web.js",
+    "web:probar": "node scripts/construir-web.js && node scripts/servir-web.js"
   },
   "dependencies": {
     "express": "^5.1.0",
     "web-push": "^3.6.7"
+  },
+  "devDependencies": {
+    "sql.js": "^1.17.0"
   }
 }

@@ -1,6 +1,7 @@
 {
   "version": "0.0.1",
   "configurations": [
-    { "name": "automatizador", "runtimeExecutable": "npm", "runtimeArgs": ["start"], "port": 3000 }
+    { "name": "automatizador", "runtimeExecutable": "npm", "runtimeArgs": ["start"], "port": 3000 },
+    { "name": "web-movil", "runtimeExecutable": "node", "runtimeArgs": ["scripts/servir-web.js"], "port": 3001 }
   ]
 }

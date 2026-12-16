@@ -65,3 +65,4 @@ details.extra summary { cursor: pointer; font-weight: 600; padding: 10px 0; min-
 details.extra p { color: var(--text-2); }
 
 .final { margin: 18px 0 0; }
+body[data-modo=local] .solo-servidor, body[data-modo=servidor] .solo-local { display: none !important; }

@@ -1,8 +1,10 @@
 # Automatizador de contactos (WhatsApp) para comercial de energía
 
-[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/unaiayora/automatizador-contactos)
+**👉 App para Diego (gratis, funciona entera en el móvil):** https://unaiayora.github.io/contactos/guia.html · cómo entregarla: [docs/ENTREGA.md](docs/ENTREGA.md)
 
-**Para entregársela a Diego gratis (Render Free + copia de los datos en GitHub):** [docs/ENTREGA.md](docs/ENTREGA.md). A Diego solo se le pasa un enlace: `https://contactos-diego.onrender.com/guia` (guía pública con la instalación, cómo meter sus contactos y cómo funciona).
+Hay dos formas de usar el mismo código:
+- **Versión móvil (la publicada):** web estática en GitHub Pages; la base de datos SQLite vive en el móvil (sql.js + IndexedDB). Se construye con `npm run web` y se publica sola en cada `push` a `main` (`.github/workflows/publicar.yml`). Probar en local: `npm run web:probar` → http://localhost:3001/contactos/
+- **Versión con servidor (opcional):** `npm start`. Añade avisos con la app cerrada, varios dispositivos y la API oficial de WhatsApp. Ver [docs/DESPLIEGUE.md](docs/DESPLIEGUE.md).
 
 App web instalable en el móvil (PWA) que automatiza el método de trabajo de Diego con sus ~2.000 contactos de WhatsApp Business:
 

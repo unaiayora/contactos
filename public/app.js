@@ -2,6 +2,9 @@ import { barras, activarTooltips, barrasH, anillo } from './graficos.js';
 
 // ───────────────────────── utilidades ─────────────────────────
 const $ = (s, r = document) => r.querySelector(s);
+/** true en la versión publicada en GitHub Pages: todo funciona dentro del móvil, sin servidor. */
+const LOCAL = !!window.MODO_LOCAL;
+const local = () => import('./nav/servidor.js');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const nf = new Intl.NumberFormat('es-ES');
 const pct = (p) => (p === null || p === undefined ? '—' : p > 0 && p < 0.005 ? '<1 %' : `${Math.round(p * 100)} %`);
@@ -50,7 +53,8 @@ const I = {
 
 // ───────────────────────── API ─────────────────────────
 async function api(ruta, { method = 'GET', body } = {}) {
-  const r = await fetch(`/api${ruta}`, {
+  if (LOCAL) return (await local()).pedir(method, ruta, body);
+  const r = await fetch(`api${ruta}`, {
     method,
     credentials: 'same-origin',
     headers: body !== undefined ? { 'Content-Type': 'application/json' } : {},
@@ -63,6 +67,19 @@ async function api(ruta, { method = 'GET', body } = {}) {
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(j.error || 'Algo ha fallado');
   return j;
+}
+
+/** Descarga un archivo (CSV de contactos o copia de seguridad). */
+async function descargar(ruta) {
+  if (!LOCAL) { location.href = `api${ruta === '/exportar/copia' ? '/exportar/copia.json' : ruta}`; return; }
+  const { nombre, tipo, datos } = await (await local()).descargar(ruta);
+  const url = URL.createObjectURL(new Blob([datos], { type: tipo }));
+  const a = Object.assign(document.createElement('a'), { href: url, download: nombre });
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+  if (ruta === '/exportar/copia') localStorage.setItem('ultima-copia', String(Date.now()));
 }
 
 // ───────────────────────── avisos en pantalla ─────────────────────────
@@ -103,11 +120,11 @@ function pintarLogin() {
   cerrarModal();
   $('#raiz').innerHTML = `
     <div class="login"><form class="tarjeta" data-form="login">
-      <div class="marca"><img src="/icons/icono-192.png" alt=""><div><h1>Automatizador</h1><div class="meta">Tus contactos de WhatsApp, en piloto automático</div></div></div>
+      <div class="marca"><img src="icons/icono-192.png" alt=""><div><h1>Automatizador</h1><div class="meta">Tus contactos de WhatsApp, en piloto automático</div></div></div>
       <label class="campo">Contraseña<input type="password" name="password" autocomplete="current-password" required></label>
       <button class="btn primario enorme" style="margin-top:16px">Entrar</button>
       <div class="error oculto"></div>
-      <a class="enlace-guia centrado" href="/guia">¿Primera vez? Mira cómo funciona</a>
+      <a class="enlace-guia centrado" href="guia.html">¿Primera vez? Mira cómo funciona</a>
     </form></div>`;
   $('input[name=password]').focus();
 }
@@ -117,15 +134,16 @@ function pintarConfigurar() {
   cerrarModal();
   $('#raiz').innerHTML = `
     <div class="login"><form class="tarjeta" data-form="configurar">
-      <div class="marca"><img src="/icons/icono-192.png" alt=""><div><h1>¡Bienvenido! 👋</h1><div class="meta">Vamos a dejar tu app lista en 1 minuto</div></div></div>
+      <div class="marca"><img src="icons/icono-192.png" alt=""><div><h1>¡Bienvenido! 👋</h1><div class="meta">Vamos a dejar tu app lista en 1 minuto</div></div></div>
       <label class="campo">¿Cómo te llamas?<input type="text" name="nombre" autocomplete="given-name" placeholder="Diego" required>
         <span class="ayuda">Sale en tus mensajes: «Hola Ana, soy Diego…»</span></label>
-      <label class="campo">Crea tu contraseña<input type="password" name="password" autocomplete="new-password" minlength="8" required>
+      ${LOCAL && esIOS() && !esInstalada() ? '<div class="aviso-caja" style="margin-top:12px"><b>Antes de empezar:</b> pulsa Compartir ⬆️ → «Añadir a pantalla de inicio» y abre la app desde el icono. En iPhone, lo que hagas aquí en Safari no pasa a la app.</div>' : ''}
+      ${LOCAL ? '<p class="meta" style="margin-top:12px">🔒 Tus contactos se guardan solo en este móvil. No hace falta contraseña.</p>' : `<label class="campo">Crea tu contraseña<input type="password" name="password" autocomplete="new-password" minlength="8" required>
         <span class="ayuda">Mínimo 8 caracteres. La usarás para entrar.</span></label>
-      <label class="campo">Repite la contraseña<input type="password" name="repetir" autocomplete="new-password" minlength="8" required></label>
+      <label class="campo">Repite la contraseña<input type="password" name="repetir" autocomplete="new-password" minlength="8" required></label>`}
       <button class="btn primario enorme" style="margin-top:18px">Empezar</button>
       <div class="error oculto"></div>
-      <a class="enlace-guia centrado" href="/guia" target="_blank" rel="noopener">¿Qué es esto? Mira cómo funciona</a>
+      <a class="enlace-guia centrado" href="guia.html" target="_blank" rel="noopener">¿Qué es esto? Mira cómo funciona</a>
     </form></div>`;
   $('input[name=nombre]').focus();
 }
@@ -214,7 +232,7 @@ function tarjetaInstalar() {
     : eventoInstalar
       ? 'Tenla como una app más del móvil, con su icono y sus avisos.'
       : 'En Chrome: menú <b>⋮</b> → <b>«Instalar aplicación»</b> (o «Añadir a pantalla de inicio»).';
-  return `<div class="tarjeta instalar"><div class="fila"><img src="/icons/icono-192.png" alt="" class="icono-app">
+  return `<div class="tarjeta instalar"><div class="fila"><img src="icons/icono-192.png" alt="" class="icono-app">
     <div class="crece"><b>Instala la app en tu móvil</b><div class="meta">${cuerpo}</div></div></div>
     <div class="acciones">${eventoInstalar && !esIOS() ? '<button class="btn primario" data-accion="instalar">Instalar</button>' : ''}
     <button class="btn fantasma" data-accion="ocultar-instalar">Ahora no</button></div></div>`;
@@ -229,9 +247,9 @@ function tarjetaPrimerosPasos(d) {
     : `<span class="meta">${esIOS() ? 'Compartir ⬆️ → «Añadir a pantalla de inicio»' : 'Menú ⋮ → «Instalar aplicación»'}</span>`;
   const pasos = [
     ['Instala la app en el móvil', esInstalada(), instalar],
-    ['Activa los avisos', permiso === 'granted', '<button class="btn mini" data-accion="activar-push">Activar</button>'],
+    ...(LOCAL ? [] : [['Activa los avisos', permiso === 'granted', '<button class="btn mini" data-accion="activar-push">Activar</button>']]),
     ['Mete tus contactos', d.totalContactos > 0, '<a class="btn mini" href="#/ajustes/importar">Importar</a>'],
-    ['Mira cómo funciona (5 min)', !!localStorage.getItem('guia-vista'), '<a class="btn mini" href="/guia" target="_blank" rel="noopener">Ver guía</a>'],
+    ['Mira cómo funciona (5 min)', !!localStorage.getItem('guia-vista'), '<a class="btn mini" href="guia.html" target="_blank" rel="noopener">Ver guía</a>'],
   ];
   const hechos = pasos.filter((p) => p[1]).length;
   if (hechos === pasos.length) return '';
@@ -252,11 +270,16 @@ async function vistaHoy() {
 
   let html = `<header class="cabecera fija"><div class="crece"><h1>Hoy</h1><div class="sub">${esc(fecha[0].toUpperCase() + fecha.slice(1))}</div></div>
     <div class="contador" aria-label="${p.hechos} de ${p.objetivo}"><b>${p.hechos}</b>/${p.objetivo}</div>
-    <a class="icono-btn" href="/guia#hoy" target="_blank" rel="noopener" aria-label="Ayuda" style="text-decoration:none;font-weight:700">?</a>
+    <a class="icono-btn" href="guia.html#hoy" target="_blank" rel="noopener" aria-label="Ayuda" style="text-decoration:none;font-weight:700">?</a>
     <button class="icono-btn" data-accion="recargar" aria-label="Actualizar">${I.recargar}</button>
     <div class="progreso-fijo"><div style="width:${pctHoy * 100}%"></div></div></header>`;
 
   html += tarjetaPrimerosPasos(d);
+  if (LOCAL && d.totalContactos > 0 && Date.now() - Number(localStorage.getItem('ultima-copia') || 0) > 7 * 864e5) {
+    html += `<div class="tarjeta aviso-copia"><div class="fila"><span class="emoji-grande">💾</span><div class="crece"><b>Toca hacer tu copia de la semana</b>
+      <div class="meta">Tus contactos están solo en este móvil. Guarda la copia en Drive, iCloud o mándatela por WhatsApp.</div></div></div>
+      <button class="btn primario ancho" style="margin-top:10px" data-accion="descargar" data-ruta="/exportar/copia">Descargar copia</button></div>`;
+  }
 
   html += `<div class="tarjeta"><div class="objetivo">${anillo(p.hechos, p.objetivo)}
     <div class="crece"><div class="grande">${p.hechos} <span class="meta" style="font-size:1rem">de ${p.objetivo}</span></div>
@@ -599,9 +622,9 @@ async function vistaAjustes(seccion) {
   $('#app').innerHTML = `
     <header class="cabecera fija"><div class="crece"><h1>Ajustes</h1><div class="sub">Los cambios se guardan solos</div></div></header>
     <div class="lista-bloques">
-    <a class="tarjeta enlace-ayuda" href="/guia" target="_blank" rel="noopener"><span class="emoji-grande">📖</span><span class="crece"><b>Cómo funciona la app</b><span class="meta">Guía de 5 minutos: instalar, meter contactos, tu día</span></span><span class="flecha">›</span></a>
+    <a class="tarjeta enlace-ayuda" href="guia.html" target="_blank" rel="noopener"><span class="emoji-grande">📖</span><span class="crece"><b>Cómo funciona la app</b><span class="meta">Guía de 5 minutos: instalar, meter contactos, tu día</span></span><span class="flecha">›</span></a>
     ${tarjetaInstalar()}
-    ${bloque('avisos-movil', '🔔 Notificaciones', estadoPermiso, `
+    ${LOCAL ? '' : bloque('avisos-movil', '🔔 Notificaciones', estadoPermiso, `
       <div class="meta">Te aviso cuando alguien responde, cuando hay que decidir algo y con el resumen del día.
       ${esIOS() && !esInstalada() ? '<br><b>En iPhone:</b> primero añade la app a la pantalla de inicio y ábrela desde el icono.' : ''}</div>
       ${!e.push ? '<div class="aviso-caja" style="margin-top:10px">El servidor no tiene las notificaciones configuradas.</div>' : ''}
@@ -619,7 +642,7 @@ async function vistaAjustes(seccion) {
     ${bloque('seguimiento', '🔥 Seguimiento', `Cada ${a.dias_entre_seguimientos} día(s) · fin tras ${a.horas_fin_conversacion} h sin hablar`, `<form data-form="ajustes">
       <div class="rejilla-2">${num('dias_entre_seguimientos', 'Días entre mensajes', 'min="1" max="14"')}${num('espera_final_dias', 'Espera tras el último', 'min="0" max="30"')}</div>
       ${num('horas_fin_conversacion', 'Horas sin mensajes para dar la conversación por terminada', 'min="1" max="168"')}
-      ${chk('envio_auto_seguimiento', 'Envío automático (con la API)', 'Con la API de WhatsApp conectada, los mensajes de seguimiento salen solos.')}</form>`)}
+      ${LOCAL ? '' : chk('envio_auto_seguimiento', 'Envío automático (con la API)', 'Con la API de WhatsApp conectada, los mensajes de seguimiento salen solos.')}</form>`)}
 
     ${bloque('msg-seguimiento', '💬 Mensajes de seguimiento', `${plantillas.filter((p) => p.tipo === 'seguimiento').length} mensajes`,
       editorPlantillas('seguimiento', plantillas.filter((p) => p.tipo === 'seguimiento'), 'Uno por paso. Usa {nombre} para el nombre del contacto y {mi_nombre} para el tuyo. Si no responde tras el último, pasa a posible cliente.'))}
@@ -630,7 +653,7 @@ async function vistaAjustes(seccion) {
       <div class="rejilla-2">${num('objetivo_contratos_mes', 'Contratos al mes')}${num('objetivo_visitas_semana', 'Visitas a la semana')}</div>
       ${num('comision_media', 'Comisión media por contrato (€)', 'step="0.01" min="0" inputmode="decimal"')}</form>`)}
 
-    ${bloque('avisos', '⏰ Recordatorios', a.aviso_resumen_manana ? 'Resumen por la mañana activado' : 'Resumen desactivado', `<form data-form="ajustes">
+    ${LOCAL ? '' : bloque('avisos', '⏰ Recordatorios', a.aviso_resumen_manana ? 'Resumen por la mañana activado' : 'Resumen desactivado', `<form data-form="ajustes">
       ${chk('aviso_resumen_manana', 'Resumen al empezar el día')}
       ${chk('aviso_recordatorio_tarde', 'Recordatorio si no llegas al objetivo')}
       ${num('hora_recordatorio', 'Hora del recordatorio', 'min="0" max="23"')}
@@ -638,13 +661,13 @@ async function vistaAjustes(seccion) {
 
     ${bloque('importar', '📥 Importar contactos', 'Agenda del móvil (.vcf) o Excel (.csv)', `<form data-form="importar">
       <div class="meta">Saca la agenda del móvil a un archivo <b>.vcf</b> y súbelo aquí. También vale un Excel guardado como CSV. Los repetidos no se duplican.</div>
-      <a class="enlace-guia" href="/guia#contactos" target="_blank" rel="noopener">📖 Cómo sacar los contactos del móvil, paso a paso</a>
+      <a class="enlace-guia" href="guia.html#contactos" target="_blank" rel="noopener">📖 Cómo sacar los contactos del móvil, paso a paso</a>
       <label class="subir"><input type="file" name="archivo" accept=".csv,.vcf,.txt,text/csv,text/vcard,text/x-vcard" required><span>📄 Elegir archivo</span></label>
       <label class="campo">Guardar como<select name="lista"><option value="posible">Posible cliente</option><option value="cliente">Cliente</option></select></label>
       <button class="btn primario ancho" style="margin-top:12px">Importar</button>
       ${hayAgenda() ? '<button type="button" class="btn ancho" style="margin-top:8px" data-accion="importar-agenda">📱 O elegir varios de la agenda</button>' : ''}<div id="resultado-importar" class="meta" style="margin-top:8px"></div></form>`)}
 
-    ${bloque('whatsapp', '📱 Conexión con WhatsApp', e.apiConfigurada ? 'API oficial (automático)' : 'Semiautomático (con un toque)', `
+    ${LOCAL ? '' : bloque('whatsapp', '📱 Conexión con WhatsApp', e.apiConfigurada ? 'API oficial (automático)' : 'Semiautomático (con un toque)', `
       <div class="meta">${e.apiConfigurada ? 'Los mensajes pueden salir solos y las respuestas se detectan automáticamente.' : 'Pulsas «Enviar» y WhatsApp se abre con el mensaje escrito. Para el modo automático hay que conectar la API oficial (guía ALTA-META en el repositorio).'}</div>
       <div class="meta" style="margin-top:6px">Respuestas automáticas: ${e.webhooksConfigurados ? '✅ activas' : '— no (marca «Respondió» a mano)'}</div>
       ${e.webhookUrl ? `<div class="meta" style="margin-top:6px">URL del webhook: <code class="copiable">${esc(e.webhookUrl)}</code></div>` : ''}
@@ -657,7 +680,12 @@ async function vistaAjustes(seccion) {
       ${e.apiConfigurada ? `<div class="meta" style="margin-top:10px">Justo después de conectar (máximo 24 h, una sola vez):</div>
         <div class="acciones-2"><button class="btn" data-accion="sincronizar" data-tipo="smb_app_state_sync">Importar agenda</button><button class="btn" data-accion="sincronizar" data-tipo="history">Importar historial</button></div>` : ''}`)}
 
-    ${bloque('cuenta', '🔐 Cuenta y copias', 'Contraseña, copias de seguridad, salir', `
+    ${LOCAL ? bloque('cuenta', '💾 Copias de seguridad', localStorage.getItem('ultima-copia') ? `Última: ${haceCuanto(Number(localStorage.getItem('ultima-copia')))}` : 'Aún no has hecho ninguna', `
+      <div class="meta">Tus datos están <b>solo en este móvil</b>. Descarga una copia cada semana y guárdala en Drive, iCloud o en un chat de WhatsApp contigo mismo. Si cambias de móvil o se borra algo, la recuperas aquí.</div>
+      <button class="btn primario ancho" style="margin-top:12px" data-accion="descargar" data-ruta="/exportar/copia">⬇️ Descargar copia</button>
+      <form data-form="recuperar"><label class="subir"><input type="file" name="archivo" accept=".sqlite,.db,application/octet-stream,application/vnd.sqlite3" required><span>Elegir copia</span></label>
+        <button class="btn ancho" style="margin-top:8px">♻️ Recuperar esta copia</button></form>
+      <button class="btn ancho" style="margin-top:14px" data-accion="descargar" data-ruta="/exportar/contactos.csv">⬇️ Contactos en Excel (CSV)</button>`) : bloque('cuenta', '🔐 Cuenta y copias', 'Contraseña, copias de seguridad, salir', `
       ${passwordEditable ? `<form data-form="password">
         <label class="campo">Contraseña actual<input type="password" name="actual" autocomplete="current-password" required></label>
         <label class="campo">Nueva contraseña (mín. 8)<input type="password" name="nueva" autocomplete="new-password" minlength="8" required></label>
@@ -666,7 +694,7 @@ async function vistaAjustes(seccion) {
         ? (e.copia.error ? `⚠️ La última copia en la nube falló: ${esc(e.copia.error.mensaje)}` : `☁️ Copia automática en la nube activa${e.copia.ultima ? ` · última ${esc(haceCuanto(e.copia.ultima))}` : ''}`)
         : 'Sin copia automática en la nube. Descarga una copia de vez en cuando.'}
         ${e.copia.activa ? '<div><button class="btn mini fantasma" data-accion="copia-ahora" style="padding-left:0">Hacer copia ahora</button></div>' : ''}</div>
-      <div class="acciones-2" style="margin-top:10px"><a class="btn" href="/api/exportar/contactos.csv">⬇️ Contactos (CSV)</a><a class="btn" href="/api/exportar/copia.json">⬇️ Copia completa</a></div>
+      <div class="acciones-2" style="margin-top:10px"><button class="btn" data-accion="descargar" data-ruta="/exportar/contactos.csv">⬇️ Contactos (CSV)</button><button class="btn" data-accion="descargar" data-ruta="/exportar/copia">⬇️ Copia completa</button></div>
       <button class="btn ancho peligro" style="margin-top:10px" data-accion="salir">Cerrar sesión</button>`)}
     </div>`;
   if (seccion) $(`#b-${CSS.escape(seccion)}`)?.scrollIntoView({ block: 'start' });
@@ -759,6 +787,10 @@ async function accion(el, e) {
       toast(r.ok ? 'Copia guardada ☁️' : 'No se pudo hacer la copia');
       return recargarVista();
     }
+    case 'descargar':
+      await descargar(el.dataset.ruta);
+      if (el.dataset.ruta === '/exportar/copia') { toast('Copia descargada 💾'); return recargarVista(); }
+      return;
     case 'ocultar-pasos': localStorage.setItem('pasos-ocultos', '1'); el.closest('.primeros-pasos')?.remove(); return;
     case 'deshacer':
       await api(`/tareas/${id}/deshacer`, { method: 'POST', body: {} });
@@ -886,10 +918,19 @@ document.addEventListener('submit', async (e) => {
   const datos = Object.fromEntries(new FormData(f));
   try {
     switch (f.dataset.form) {
+      case 'recuperar': {
+        const archivo = f.querySelector('[name=archivo]').files[0];
+        if (!archivo) break;
+        if (!confirm('Se sustituirán TODOS los datos de este móvil por los de la copia. ¿Seguimos?')) break;
+        const n = await (await local()).recuperar(new Uint8Array(await archivo.arrayBuffer()));
+        toast(`Copia recuperada: ${n} contactos ✅`);
+        location.hash = '#/hoy';
+        break;
+      }
       case 'configurar': {
         const caja = f.querySelector('.error');
         try {
-          if (datos.password !== datos.repetir) throw new Error('Las contraseñas no coinciden');
+          if (!LOCAL && datos.password !== datos.repetir) throw new Error('Las contraseñas no coinciden');
           await api('/configurar', { method: 'POST', body: { password: datos.password, nombre: datos.nombre } });
           pintarEstructura();
           location.hash = '#/hoy';
@@ -994,16 +1035,19 @@ document.addEventListener('visibilitychange', () => {
   }
 });
 
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 
 (async () => {
   try {
-    const { activa, configurada } = await fetch('/api/sesion', { credentials: 'same-origin' }).then((r) => r.json());
+    const { activa, configurada } = LOCAL ? await api('/sesion') : await fetch('api/sesion', { credentials: 'same-origin' }).then((r) => r.json());
     if (!configurada) return pintarConfigurar();
     if (!activa) return pintarLogin();
     pintarEstructura();
     await router();
-  } catch {
-    $('#raiz').innerHTML = '<div class="vacio"><span class="emoji">📡</span>Sin conexión con el servidor.</div>';
+  } catch (err) {
+    console.error(err);
+    $('#raiz').innerHTML = LOCAL
+      ? '<div class="vacio"><span class="emoji">⚠️</span>No se pudo abrir la app. Cierra y vuelve a abrir. Si sigue igual, actualiza el navegador.</div>'
+      : '<div class="vacio"><span class="emoji">📡</span>Sin conexión con el servidor.</div>';
   }
 })();

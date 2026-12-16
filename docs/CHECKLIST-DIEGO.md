@@ -8,11 +8,11 @@ Decisiones ya tomadas:
 - Seguimiento: el primero automático y después piloto automático hasta que responda; sin respuesta → posible cliente; con respuesta → esperar a que acabe la conversación y que decida él.
 
 ## ✅ Imprescindible para arrancar (modo semiautomático)
-- [ ] Publicarla con el botón de Render y pasarle el enlace ([ENTREGA.md](ENTREGA.md)). La contraseña la crea él al abrirla.
+- [ ] Pasarle el enlace https://unaiayora.github.io/contactos/guia.html ([ENTREGA.md](ENTREGA.md)). No necesita contraseña ni cuenta.
 - [ ] **Sus contactos**: exportar la agenda del móvil (.vcf) o un Excel/CSV. Si puede, una columna con la **fecha del último contacto** y otra con la **lista** (seguimiento / posible / cliente).
 - [ ] **Sus textos actuales** de seguimiento y de reactivación (la app trae unos de ejemplo que se pueden cambiar).
 - [ ] **Sus números**: objetivo diario (¿30, 40?), ¿3 meses justos?, días y horario en que escribe, días entre mensajes de seguimiento y cuántos mensajes.
-- [ ] Instalar la app en su móvil y **activar las notificaciones**.
+- [ ] Instalar la app en su móvil (en iPhone, antes de empezar) y hacer la **copia semanal**.
 
 ## ✅ Imprescindible para el modo automático (API oficial)
 - [ ] App WhatsApp Business actualizada y el **móvil a mano** durante el alta (código QR).

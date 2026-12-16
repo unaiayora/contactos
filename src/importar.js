@@ -112,7 +112,7 @@ function decodificarQP(v, clave) {
   if (!/QUOTED-PRINTABLE/i.test(clave)) return v;
   try {
     const bytes = v.replace(/=\r?\n/g, '').replace(/=([0-9A-F]{2})/gi, (_, h) => String.fromCharCode(parseInt(h, 16)));
-    return Buffer.from(bytes, 'latin1').toString('utf8');
+    return new TextDecoder('utf-8').decode(Uint8Array.from(bytes, (c) => c.charCodeAt(0)));
   } catch {
     return v;
   }

@@ -1,5 +1,6 @@
 // Guía: muestra los pasos de Android o iPhone según el móvil (se puede cambiar a mano).
 (() => {
+  document.body.dataset.modo = window.MODO_LOCAL ? 'local' : 'servidor';
   const detectado = /iphone|ipad|ipod/i.test(navigator.userAgent) ? 'iphone' : 'android';
   const elegir = (movil) => {
     document.body.dataset.movil = movil;
