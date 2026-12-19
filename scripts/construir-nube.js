@@ -23,6 +23,9 @@ for (const archivo of ['index.html', 'guia.html']) {
   if (!html.includes(ancla)) throw new Error(`No encuentro dónde inyectar en ${archivo}`);
   fs.writeFileSync(f, html.replace(ancla, `${MODO}\n  ${ancla}`));
 }
+// Lector de PDF de las facturas (pdf.js), servido desde la propia app
+fs.mkdirSync(path.join(web, 'vendor'), { recursive: true });
+for (const f of ['pdf.min.mjs', 'pdf.worker.min.mjs']) fs.copyFileSync(de('node_modules', 'pdfjs-dist', 'build', f), path.join(web, 'vendor', f));
 const version = new Date().toISOString().replace(/\D/g, '').slice(0, 12);
 const sw = path.join(web, 'sw.js');
 fs.writeFileSync(sw, fs.readFileSync(sw, 'utf8').replace("'automatizador-v1'", `'automatizador-${version}'`));

@@ -1,10 +1,11 @@
 import { getDb } from './db.js';
+import { TARIFAS_EJEMPLO, IMPUESTOS_POR_DEFECTO, limpiarTarifas } from '../public/factura.js';
 
 /** Valores por defecto. Todo se puede cambiar desde la pantalla de Ajustes. */
 export const AJUSTES_POR_DEFECTO = {
   mi_nombre: 'Diego',
   // Reactivación de la base ("posible cliente")
-  objetivo_diario: 40,
+  objetivo_diario: 30,
   meses_sin_contacto: 3,
   reactivar_clientes: false,
   // Horario en el que se puede escribir (también define los días laborables del panel)
@@ -24,6 +25,12 @@ export const AJUSTES_POR_DEFECTO = {
   // Panel
   objetivo_contratos_mes: 20,
   objetivo_visitas_semana: 25,
+  dia_inicio_mes: 27, // mes comercial: del 27 al 26 (1 = mes natural)
+  // Análisis de facturas
+  tarifas: TARIFAS_EJEMPLO,
+  iva: IMPUESTOS_POR_DEFECTO.iva,
+  impuesto_electrico: IMPUESTOS_POR_DEFECTO.impuesto_electrico,
+  alquiler_contador_dia: IMPUESTOS_POR_DEFECTO.alquiler_contador_dia,
   comision_media: 0,
   // Avisos
   aviso_resumen_manana: true,
@@ -50,6 +57,11 @@ const TIPOS = {
   pausa_max_seg: [5, 3600],
   objetivo_contratos_mes: [0, 10000],
   objetivo_visitas_semana: [0, 10000],
+  dia_inicio_mes: [1, 28],
+  tarifas: 'tarifas',
+  iva: [0, 30],
+  impuesto_electrico: [0, 30],
+  alquiler_contador_dia: [0, 2],
   comision_media: [0, 100000],
   aviso_resumen_manana: 'bool',
   aviso_recordatorio_tarde: 'bool',
@@ -83,6 +95,7 @@ export function guardarAjustes(cambios) {
     if (!tipo) continue;
     if (tipo === 'texto') limpios[k] = String(v ?? '').slice(0, 60).trim();
     else if (tipo === 'bool') limpios[k] = Boolean(v);
+    else if (tipo === 'tarifas') limpios[k] = limpiarTarifas(v);
     else if (tipo === 'dias') {
       if (!Array.isArray(v)) throw new Error('Días laborables no válidos');
       limpios[k] = [...new Set(v.map(Number).filter((n) => Number.isInteger(n) && n >= 0 && n <= 6))].sort();

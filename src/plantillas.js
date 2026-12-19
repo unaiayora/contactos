@@ -1,9 +1,7 @@
 import { getDb } from './db.js';
 
-export function primerNombre(nombre) {
-  const p = String(nombre || '').trim().split(/\s+/)[0] || '';
-  return p ? p[0].toUpperCase() + p.slice(1) : '';
-}
+export { primerNombre } from '../public/nombres.js';
+import { primerNombre } from '../public/nombres.js';
 
 /** Sustituye {nombre}, {nombre_completo} y {mi_nombre}. Si no hay nombre, deja una frase natural. */
 export function renderizar(texto, contacto, aj) {

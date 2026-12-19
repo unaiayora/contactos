@@ -4,12 +4,13 @@ import { getDb, tx } from './db.js';
 import { limpiarCacheAjustes } from './ajustes.js';
 
 // Orden de inserción (los contactos antes que lo que depende de ellos).
-export const TABLAS_COPIA = ['contactos', 'plantillas', 'ajustes', 'mensajes', 'tareas', 'actividades'];
+export const TABLAS_COPIA = ['contactos', 'plantillas', 'ajustes', 'mensajes', 'tareas', 'actividades', 'dias', 'analisis'];
 
 export function exportarDatos(now = Date.now()) {
   const db = getDb();
   const copia = { app: 'automatizador-contactos', version: 1, creada: new Date(now).toISOString() };
   for (const t of TABLAS_COPIA) copia[t] = db.prepare(`SELECT * FROM ${t}`).all();
+  for (const t of ['dias', 'analisis']) if (!copia[t].length) delete copia[t];
   return copia;
 }
 

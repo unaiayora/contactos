@@ -7,13 +7,15 @@ El mismo código funciona de tres formas:
 - **Con servidor propio:** `npm start` (añade la API oficial de WhatsApp). Ver [docs/DESPLIEGUE.md](docs/DESPLIEGUE.md).
 - **Solo en el móvil:** `npm run web` (sql.js + IndexedDB, sin cuentas ni avisos).
 
+**Novedades:** análisis de facturas de luz (sube PDF o foto → revisa → elige tarifa → informe para el cliente), «Mi ley de ventas» integrada en el Panel (contadores diarios, ley 1 cada N, mes comercial 27-26, histórico) y estética de su app.
+
 App web instalable en el móvil (PWA) que automatiza el método de trabajo de Diego con sus ~2.000 contactos de WhatsApp Business:
 
 | Antes | Ahora |
 |---|---|
 | Mensajes de "Seguimiento" uno a uno, recordando a quién tocaba | El 1er mensaje sale al añadir el contacto y los siguientes van en **piloto automático** hasta que responde |
-| Bajar hasta el final de la lista de chats para encontrar a quien lleva +3 meses sin hablar | Cada día la app prepara **la cola de los 30-40 contactos que tocan**, del más antiguo al más reciente |
-| Volver a bajar para comprobar quién faltaba | **Contador del objetivo del día** ("27 de 40, faltan 13") y cada enviado sale de la cola |
+| Bajar hasta el final de la lista de chats para encontrar a quien lleva +3 meses sin hablar | Cada día la app prepara **la cola de los 30 contactos que tocan**, del más antiguo al más reciente |
+| Volver a bajar para comprobar quién faltaba | **Contador del objetivo del día** ("17 de 30, faltan 13") y cada enviado sale de la cola |
 | Panel hecho a mano | **Panel** con embudo, conversión con márgenes, previsión del mes y probabilidad de llegar al objetivo |
 
 ## Cómo funciona
@@ -25,7 +27,7 @@ App web instalable en el móvil (PWA) que automatiza el método de trabajo de Di
 4. Si responde → **se para el piloto automático** y le llega un aviso al móvil. La app espera a que la conversación termine (12 h sin mensajes, configurable) y entonces le pregunta qué hacer: *lo llevo yo · seguir en automático · posible cliente · cliente · baja*.
 
 ### Base "Posible cliente": reactivación a los 3 meses
-- Cada día laborable se prepara la cola con los contactos que llevan **más de 3 meses** sin contacto (o sin fecha conocida), los más antiguos primero, hasta el **objetivo diario** (40 por defecto).
+- Cada día laborable se prepara la cola con los contactos que llevan **más de 3 meses** sin contacto (o sin fecha conocida), los más antiguos primero, hasta el **objetivo diario** (30 por defecto).
 - Al enviar, sale de la cola y su reloj vuelve a cero. Lo no enviado caduca y vuelve a entrar otro día.
 - Si habla con alguien por otra vía ("Ya hablé con él"), también cuenta para el objetivo.
 - Cada contacto recibe una variante distinta del mensaje, elegida al azar, para que no reciban todos el mismo texto.

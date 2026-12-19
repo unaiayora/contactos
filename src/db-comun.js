@@ -86,6 +86,25 @@ CREATE INDEX IF NOT EXISTS ix_actividades_fecha ON actividades(fecha, tipo);
 
 CREATE TABLE IF NOT EXISTS ajustes (clave TEXT PRIMARY KEY, valor TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS sistema (clave TEXT PRIMARY KEY, valor TEXT NOT NULL);
+-- "Mi ley de ventas": lo que apunta cada día en la calle
+CREATE TABLE IF NOT EXISTS dias (
+  fecha TEXT PRIMARY KEY,
+  v INTEGER NOT NULL DEFAULT 0,   -- visitas
+  f INTEGER NOT NULL DEFAULT 0,   -- facturas vistas
+  d INTEGER NOT NULL DEFAULT 0,   -- contratos directos
+  df INTEGER NOT NULL DEFAULT 0,  -- contratos diferidos (online)
+  actualizado_en INTEGER NOT NULL DEFAULT 0
+);
+-- Análisis de facturas (comparativas guardadas)
+CREATE TABLE IF NOT EXISTS analisis (
+  id INTEGER PRIMARY KEY,
+  contacto_id INTEGER REFERENCES contactos(id) ON DELETE SET NULL,
+  cliente TEXT NOT NULL DEFAULT '',
+  ahorro_anual REAL,
+  datos TEXT NOT NULL,
+  creado_en INTEGER NOT NULL,
+  actualizado_en INTEGER NOT NULL
+);
 CREATE TABLE IF NOT EXISTS push_subs (
   id INTEGER PRIMARY KEY,
   endpoint TEXT NOT NULL UNIQUE,
@@ -118,6 +137,11 @@ export function prepararEsquema(d) {
   if (n === 0) {
     const ins = d.prepare('INSERT INTO plantillas (tipo, orden, texto) VALUES (?, ?, ?)');
     for (const p of PLANTILLAS_INICIALES) ins.run(...p);
+  }
+  // Una vez: el objetivo diario pasa de 40 a 30 mensajes (si nadie lo había cambiado a otro número)
+  if (!d.prepare("SELECT 1 AS ok FROM sistema WHERE clave = 'migr_objetivo30'").get()) {
+    d.prepare("UPDATE ajustes SET valor = '30' WHERE clave = 'objetivo_diario' AND valor = '40'").run();
+    d.prepare("INSERT INTO sistema (clave, valor) VALUES ('migr_objetivo30', 'true')").run();
   }
 }
 

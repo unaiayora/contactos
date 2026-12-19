@@ -225,3 +225,35 @@ test('la app y la guía se sirven como archivos estáticos', async () => {
   const r = await worker.fetch(new Request('https://contactos.test/'), env);
   assert.equal(await r.text(), 'app');
 });
+
+test('Mi ley de ventas y estudios de factura', async () => {
+  const c = (await pedir('POST', '/registro', { cuerpo: { email: 'ley@ejemplo.es', nombre: 'Diego', password: 'clave-de-ley' } })).cookie;
+  assert.equal((await pedir('PUT', '/ley/dias/2026-12-01', { cookie: c, cuerpo: { v: 20, f: 6, d: 2, df: 1 } })).status, 200);
+  assert.equal((await pedir('PUT', '/ley/dias/mal', { cookie: c, cuerpo: { v: 1 } })).status, 400);
+  const imp = await pedir('POST', '/ley/importar', { cookie: c, cuerpo: { app: 'mi-ley-de-ventas', version: 1, days: { '2026-11-30': { v: 10, f: 3, d: 1, df: 0 }, malo: { v: 1 } } } });
+  assert.equal(imp.datos.dias, 1);
+  const { dias } = (await pedir('GET', '/ley/dias', { cookie: c })).datos;
+  assert.deepEqual(dias['2026-12-01'], { v: 20, f: 6, d: 2, df: 1 });
+  assert.deepEqual(dias['2026-11-30'], { v: 10, f: 3, d: 1, df: 0 });
+  // poner todo a 0 borra el día
+  await pedir('PUT', '/ley/dias/2026-11-30', { cookie: c, cuerpo: { v: 0 } });
+  assert.equal((await pedir('GET', '/ley/dias', { cookie: c })).datos.dias['2026-11-30'], undefined);
+
+  // objetivo de 30 y nombre limpio en los mensajes
+  const n = await pedir('POST', '/contactos', { cookie: c, cuerpo: { nombre: 'PC Victor Grancasa', telefono: '611223344', lista: 'seguimiento' } });
+  assert.match(n.datos.tarea.texto, /^Hola Victor, soy Diego/);
+  assert.equal((await pedir('GET', '/ajustes', { cookie: c })).datos.ajustes.objetivo_diario, 30);
+
+  // tarifas y estudio guardado
+  const aj = await pedir('PUT', '/ajustes', { cookie: c, cuerpo: { tarifas: [{ nombre: 'Mi tarifa', potencia: [0.08, 0.03], energia: [0.12, 0.12, 0.12] }] } });
+  assert.equal(aj.datos.ajustes.tarifas[0].nombre, 'Mi tarifa');
+  assert.equal((await pedir('PUT', '/ajustes', { cookie: c, cuerpo: { tarifas: [{ nombre: '', potencia: [1], energia: [1] }] } })).status, 400);
+  const e = await pedir('POST', '/analisis', { cookie: c, cuerpo: { contacto_id: n.datos.contacto.id, cliente: 'Victor', ahorro_anual: 300, datos: { factura: { dias: 30 } } } });
+  assert.equal(e.status, 201);
+  assert.equal((await pedir('GET', `/analisis?contacto=${n.datos.contacto.id}`, { cookie: c })).datos.analisis.length, 1);
+  assert.equal((await pedir('GET', `/analisis/${e.datos.analisis.id}`, { cookie: c })).datos.analisis.datos.factura.dias, 30);
+  // y entra en la copia de seguridad
+  const copia = (await pedir('GET', '/exportar/copia.json', { cookie: c })).datos;
+  assert.equal(copia.analisis.length, 1);
+  assert.equal(copia.dias.length, 1);
+});

@@ -131,6 +131,8 @@ export class Comercial extends DurableObject {
     aplicarEnv(env);
     this.env = env;
     this.db = new AdaptadorDO(ctx.storage);
+    // Al despertar: tablas nuevas y cambios de versiones anteriores (todo es "si no existe").
+    if (this.existe()) this.prepararTablas();
   }
 
   /** ¿Este objeto tiene ya una cuenta creada? (no escribe nada si no existe) */

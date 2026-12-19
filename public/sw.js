@@ -1,6 +1,6 @@
 // Service worker: notificaciones push + caché básica de la app (las llamadas /api nunca se cachean).
 const CACHE = 'automatizador-v1';
-const BASICOS = ['./', 'index.html', 'styles.css', 'app.js', 'graficos.js', 'manifest.webmanifest', 'icons/icono.svg', 'icons/icono-192.png'];
+const BASICOS = ['./', 'index.html', 'styles.css', 'app.js', 'graficos.js', 'ley.js', 'facturas.js', 'factura.js', 'nombres.js', 'manifest.webmanifest', 'icons/icono.svg', 'icons/icono-192.png'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(BASICOS)).then(() => self.skipWaiting()));

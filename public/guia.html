@@ -3,8 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#0f766e">
+  <meta name="theme-color" content="#090720">
   <title>Cómo funciona tu app de contactos</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icono.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/icono-180.png">
@@ -28,6 +30,7 @@
     <a href="#hoy">3. Tu día</a>
     <a href="#seguimiento">4. Seguimiento</a>
     <a href="#panel">5. Panel</a>
+    <a href="#facturas">6. Facturas</a>
     <a href="#dudas">Dudas</a>
   </nav>
 
@@ -165,13 +168,26 @@ Luis Pérez;611223344;cliente;02/11/2026</pre>
 
   <!-- 5 ─────────────────────────────────────────── -->
   <section id="panel">
-    <h2><span class="num">5</span> Panel: ¿llegas al objetivo?</h2>
+    <h2><span class="num">5</span> Panel: tu ley de ventas</h2>
     <ul class="lista">
-      <li>Cada vez que hagas una <b>visita</b>, veas una <b>factura</b> o cierres un <b>contrato</b>, pulsa su botón arriba del Panel. Un toque.</li>
-      <li>El Panel te dice <b>cuántos contratos llevas</b>, cuántos <b>harás a final de mes</b> a este ritmo y la <b>probabilidad de llegar</b> a tu objetivo.</li>
-      <li>Si no llegas, te dice <b>cuántas visitas más</b> necesitas.</li>
+      <li><b>Mi día</b>: los contadores de siempre. Cada <b>visita</b>, <b>factura vista</b>, <b>contrato directo</b> o <b>diferido (online)</b>, un toque en su <b>+</b>. Con las flechas cambias de día para corregir.</li>
+      <li><b>Estadística</b>: tu ley (<b>1 factura cada X visitas</b>, <b>1 contrato cada X facturas</b>) por semana, mes comercial (del 27 al 26) o total, comparada con el periodo anterior. Con el <b>simulador</b> ves cuántas visitas necesitas para los contratos que quieres.</li>
+      <li>Debajo: la <b>previsión del mes</b> y la probabilidad de llegar al objetivo, y cómo va WhatsApp.</li>
+      <li><b>Histórico</b>: todos tus días por mes. Toca uno para corregirlo. Si usabas la app «Mi ley de ventas», haz allí una copia de seguridad y súbela aquí con <b>Importar</b>.</li>
     </ul>
-    <p class="meta">Los objetivos (contratos al mes, visitas a la semana, comisión) se cambian en Ajustes.</p>
+    <p class="meta">Los objetivos y el día en que empieza el mes comercial se cambian en Ajustes.</p>
+  </section>
+
+  <section id="facturas">
+    <h2><span class="num">6</span> Facturas: estudio de ahorro</h2>
+    <ol class="g-pasos">
+      <li>Pide al cliente su última factura de luz: <b>el PDF</b> (lo más fiable) o <b>una foto</b> con buena luz.</li>
+      <li>En <b>Facturas → Analizar una factura</b> (o desde la ficha del contacto) súbela. La app rellena potencia, consumos, días e importe.</li>
+      <li><b>Revisa los datos</b> mirando la factura: lo que no encuentra queda vacío, nunca se lo inventa.</li>
+      <li>Elige la <b>tarifa</b> con la que comparar. Se ve al momento cuánto pagaría con cada una y cuál es la más barata.</li>
+      <li>Revisa el estudio y pulsa <b>Guardar</b>. Después lo envías por <b>WhatsApp</b> o lo guardas en <b>PDF</b>.</li>
+    </ol>
+    <p class="meta">Tus tarifas (precios de energía y potencia) se cambian en <b>Ajustes → Tarifas para los estudios</b>. Las que vienen son de ejemplo: pon las tuyas.</p>
   </section>
 
   <section id="avisos" class="solo-servidor">
@@ -187,12 +203,12 @@ Luis Pérez;611223344;cliente;02/11/2026</pre>
   <section id="dudas">
     <h2>Dudas</h2>
     <details class="extra"><summary>¿Me pueden bloquear el WhatsApp?</summary>
-      <p>Los mensajes los envías <b>tú, desde tu WhatsApp, como siempre</b>: la app solo te los deja escritos. Aun así, no pases de 40-50 al día a gente que hace tiempo que no te habla. La app ya cambia el texto entre varias versiones para que no todos reciban el mismo.</p></details>
+      <p>Los mensajes los envías <b>tú, desde tu WhatsApp, como siempre</b>: la app solo te los deja escritos. Aun así, no pases de 30-40 al día a gente que hace tiempo que no te habla. La app ya cambia el texto entre varias versiones para que no todos reciban el mismo.</p></details>
     <details class="extra"><summary>¿La app lee mis conversaciones?</summary>
       <p>No. La app no ve tu WhatsApp: solo sabe lo que tú le marcas (enviado, respondió…). Más adelante se puede conectar a la API oficial de WhatsApp para que detecte las respuestas sola.</p></details>
     <details class="extra"><summary>¿Puedo cambiar los mensajes?</summary>
       <p>Sí: <b>Ajustes → Mensajes de seguimiento</b> y <b>Mensajes de reactivación</b>. Escribe <code>{nombre}</code> donde quieras el nombre del contacto y <code>{mi_nombre}</code> para el tuyo.</p></details>
-    <details class="extra"><summary>¿Puedo escribir a más de 40 al día?</summary>
+    <details class="extra"><summary>¿Puedo escribir a más de 30 al día?</summary>
       <p>Sí: al final de la lista tienes <b>Añadir 10 más</b>. Y en Ajustes cambias el objetivo diario, los días y el horario.</p></details>
     <details class="extra solo-local"><summary>¿Dónde están mis datos? ¿Y si cambio de móvil?</summary>
       <p><b>Solo en tu móvil</b>, dentro de la app: nadie más los ve. Por eso, una vez a la semana la app te pide <b>descargar una copia</b> (un toque). Guárdala en Drive, iCloud o mándatela a ti mismo por WhatsApp. Si cambias de móvil, abres la app en el nuevo y en <b>Ajustes → Copias de seguridad → Recuperar</b> eliges ese archivo. <b>No borres los datos del navegador</b> sin tener una copia.</p></details>

@@ -48,12 +48,36 @@ function contarActividades(desde, hasta) {
        FROM actividades WHERE fecha >= ? AND fecha <= ? GROUP BY tipo`,
     )
     .all(desde, hasta);
-  const r = { visita: 0, factura: 0, contrato: 0, importe: 0 };
+  const r = { visita: 0, factura: 0, contrato: 0, importe: 0, directos: 0, diferidos: 0 };
   for (const f of filas) {
     r[f.tipo] = f.n;
     if (f.tipo === 'contrato') r.importe = f.importe;
   }
+  // Lo que se apunta en "Mi ley" (contadores del día) cuenta igual que los registros sueltos
+  const c = getDb()
+    .prepare('SELECT COALESCE(SUM(v),0) AS v, COALESCE(SUM(f),0) AS f, COALESCE(SUM(d),0) AS d, COALESCE(SUM(df),0) AS df FROM dias WHERE fecha >= ? AND fecha <= ?')
+    .get(desde, hasta);
+  r.visita += c.v;
+  r.factura += c.f;
+  r.directos = c.d;
+  r.diferidos = c.df;
+  r.contrato += c.d + c.df;
   return r;
+}
+
+/** Mes comercial: con inicio el día 27, "enero" va del 27 de diciembre al 26 de enero. Con 1, el mes natural. */
+export function mesComercial(fecha, diaInicio = 1) {
+  const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+  const di = Math.min(Math.max(Number(diaInicio) || 1, 1), 28);
+  let [y, m, d] = fecha.split('-').map(Number);
+  if (di > 1 && d >= di) { m++; if (m > 12) { m = 1; y++; } }
+  const p2 = (n) => String(n).padStart(2, '0');
+  const primero = `${y}-${p2(m)}-01`;
+  const sig = m === 12 ? `${y + 1}-01-01` : `${y}-${p2(m + 1)}-01`;
+  const [ya, ma] = m === 1 ? [y - 1, 12] : [y, m - 1];
+  const inicio = di > 1 ? `${ya}-${p2(ma)}-${p2(di)}` : primero;
+  const fin = di > 1 ? `${y}-${p2(m)}-${p2(di - 1)}` : sumarDias(sig, -1);
+  return { inicio, fin, nombre: `${MESES[m - 1]} ${y}` };
 }
 
 const lunesDe = (fecha) => sumarDias(fecha, -((diaSemana(fecha) + 6) % 7));
@@ -62,9 +86,7 @@ export function calcularPanel(now = Date.now()) {
   const db = getDb();
   const aj = getAjustes();
   const hoy = fechaLocal(now);
-  const inicioMes = `${hoy.slice(0, 8)}01`;
-  const [y, m] = hoy.split('-').map(Number);
-  const finMes = sumarDias(`${m === 12 ? y + 1 : y}-${String(m === 12 ? 1 : m + 1).padStart(2, '0')}-01`, -1);
+  const { inicio: inicioMes, fin: finMes, nombre: nombreMes } = mesComercial(hoy, aj.dia_inicio_mes);
   const lunes = lunesDe(hoy);
   const hace30 = sumarDias(hoy, -29);
   const hace90 = sumarDias(hoy, -89);
@@ -166,6 +188,7 @@ export function calcularPanel(now = Date.now()) {
 
   return {
     hoy,
+    mes: { inicio: inicioMes, fin: finMes, nombre: nombreMes },
     objetivos: {
       contratos_mes: aj.objetivo_contratos_mes,
       visitas_semana: aj.objetivo_visitas_semana,

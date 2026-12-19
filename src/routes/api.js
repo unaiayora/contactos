@@ -23,6 +23,8 @@ import { fechaLocal } from '../time.js';
 
 import { estadoCopia, copiaConfigurada, hacerCopia } from '../copia.js';
 import { exportarDatos, restaurarDatos } from '../copias-datos.js';
+import { leerDias, guardarDia, importarLey } from '../ley.js';
+import { listarAnalisis, obtenerAnalisis, guardarAnalisis, borrarAnalisis } from '../analisis.js';
 export const api = express.Router();
 
 const db = () => getDb();
@@ -295,6 +297,41 @@ api.post('/actividades', (req, res) => {
 });
 api.delete('/actividades/:id', (req, res) => {
   db().prepare('DELETE FROM actividades WHERE id = ?').run(Number(req.params.id));
+  res.json({ ok: true });
+});
+
+// ───────────────────── MI LEY DE VENTAS ─────────────────────
+api.get('/ley/dias', (req, res) => res.json({ dias: leerDias() }));
+api.put('/ley/dias/:fecha', (req, res) => {
+  try {
+    res.json({ ok: true, dia: guardarDia(req.params.fecha, req.body || {}) });
+  } catch (e) {
+    throw new ErrorUsuario(e.message);
+  }
+});
+api.post('/ley/importar', (req, res) => {
+  try {
+    res.json({ ok: true, dias: importarLey(req.body) });
+  } catch (e) {
+    throw new ErrorUsuario(e.message);
+  }
+});
+
+// ─────────────────────── FACTURAS ───────────────────────
+api.get('/analisis', (req, res) => res.json({ analisis: listarAnalisis({ contacto: req.query.contacto }) }));
+api.get('/analisis/:id', (req, res) => {
+  const a = obtenerAnalisis(req.params.id);
+  if (!a) throw new ErrorUsuario('Ese análisis ya no existe', 404);
+  res.json({ analisis: a });
+});
+api.post('/analisis', (req, res) => {
+  try { res.status(201).json({ analisis: guardarAnalisis(req.body) }); } catch (e) { throw new ErrorUsuario(e.message); }
+});
+api.put('/analisis/:id', (req, res) => {
+  try { res.json({ analisis: guardarAnalisis(req.body, req.params.id) }); } catch (e) { throw new ErrorUsuario(e.message); }
+});
+api.delete('/analisis/:id', (req, res) => {
+  borrarAnalisis(req.params.id);
   res.json({ ok: true });
 });
 

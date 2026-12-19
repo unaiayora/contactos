@@ -1,4 +1,7 @@
 import { barras, activarTooltips, barrasH, anillo } from './graficos.js';
+import * as Ley from './ley.js';
+import * as Fac from './facturas.js';
+import { primerNombre, nombreLimpio } from './nombres.js';
 
 // ───────────────────────── utilidades ─────────────────────────
 const $ = (s, r = document) => r.querySelector(s);
@@ -113,6 +116,7 @@ function pintarEstructura() {
     <nav class="barra"><div class="dentro">
       <a href="#/hoy" data-nav="hoy">${I.hoy}<span>Hoy</span><span class="punto oculto" id="punto-hoy"></span></a>
       <a href="#/contactos" data-nav="contactos">${I.contactos}<span>Contactos</span></a>
+      <a href="#/facturas" data-nav="facturas">${I.factura}<span>Facturas</span></a>
       <a href="#/panel" data-nav="panel">${I.panel}<span>Panel</span></a>
       <a href="#/ajustes" data-nav="ajustes">${I.ajustes}<span>Ajustes</span></a>
     </div></nav>`;
@@ -182,7 +186,8 @@ async function router() {
   try {
     if (vista === 'contactos') await vistaContactos();
     else if (vista === 'contacto') await vistaContacto(id);
-    else if (vista === 'panel') await vistaPanel();
+    else if (vista === 'panel') await vistaPanel(id);
+    else if (vista === 'facturas') await vistaFacturas(id);
     else if (vista === 'ajustes') await vistaAjustes(id);
     else await vistaHoy();
   } catch (e) {
@@ -479,7 +484,7 @@ function estadoSeguimiento(c, total) {
 }
 
 async function vistaContacto(id) {
-  const d = await api(`/contactos/${id}`);
+  const [d, { analisis: estudios }] = await Promise.all([api(`/contactos/${id}`), api(`/analisis?contacto=${id}`)]);
   const c = d.contacto;
   const canalTxt = { api: 'API', enlace: 'enlace', movil: 'móvil', historial: 'historial', manual: 'a mano' };
   $('#app').innerHTML = `
@@ -500,6 +505,9 @@ async function vistaContacto(id) {
         <div class="acciones"><button class="btn mini" data-accion="hablado" data-id="${c.id}">Hoy hemos hablado</button>
         ${c.lista !== 'seguimiento' ? `<button class="btn mini" data-accion="respondio" data-id="${c.id}">Me ha respondido</button>` : ''}</div>
       </div>
+      <div class="tarjeta"><h3>Factura de luz</h3>
+        ${estudios.map((x) => `<a class="fila entre estudio" href="#/facturas/${x.id}"><span>Estudio del ${new Date(x.creado_en).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })}</span><b class="${x.ahorro_anual > 0 ? 'bueno' : 'malo'}">${x.ahorro_anual != null ? `${euros(x.ahorro_anual)}/año` : ''}</b></a>`).join('')}
+        <button class="btn primario ancho" style="margin-top:8px" data-accion="factura-nueva" data-contacto="${c.id}" data-nombre="${esc(c.nombre)}">📄 Analizar su factura</button></div>
       <div class="tarjeta"><h3>Registrar</h3><div class="registrar" style="margin-top:8px">
         <button class="btn" data-accion="actividad" data-tipo="visita" data-contacto="${c.id}">${I.visita}Visita</button>
         <button class="btn" data-accion="actividad" data-tipo="factura" data-contacto="${c.id}">${I.factura}Factura vista</button>
@@ -532,8 +540,94 @@ function modalActividad(tipo, contactoId) {
 }
 
 // ───────────────────────── PANEL ─────────────────────────
-async function vistaPanel() {
-  const [d, act] = await Promise.all([api('/panel'), api('/actividades?limite=15')]);
+const SUBPANEL = [['dia', 'Mi día'], ['estadistica', 'Estadística'], ['historico', 'Histórico']];
+let subPanel = 'dia';
+
+async function vistaPanel(sub) {
+  subPanel = SUBPANEL.some(([k]) => k === sub) ? sub : 'dia';
+  const [{ dias }, d, act] = await Promise.all([api('/ley/dias'), api('/panel'), subPanel === 'estadistica' ? api('/actividades?limite=15') : null]);
+  Ley.ley.dias = dias;
+  Ley.ley.inicioMes = d.mes?.inicio ? Number(d.mes.inicio.slice(8)) : 1;
+  $('#app').innerHTML = `
+    <div class="cabecera fija"><div><h1>Panel</h1><div class="sub">Tu ley de ventas</div></div>
+      <button class="icono-btn" data-accion="recargar" aria-label="Actualizar">${I.recargar}</button></div>
+    <div class="seg seg-panel" role="tablist">${SUBPANEL.map(([k, t]) => `<a href="#/panel/${k}" class="${subPanel === k ? 'on' : ''}" role="tab" aria-selected="${subPanel === k}">${t}</a>`).join('')}</div>
+    <div id="ley-cuerpo"></div>
+    <div id="panel-extra"></div>`;
+  pintarLey();
+  if (subPanel === 'estadistica') {
+    $('#panel-extra').innerHTML = seccionesPanel(d, act);
+    activarTooltips($('#panel-extra'));
+  }
+}
+
+function pintarLey() {
+  const c = $('#ley-cuerpo');
+  if (!c) return;
+  c.innerHTML = subPanel === 'dia' ? Ley.vistaDia() : subPanel === 'estadistica' ? Ley.vistaEstadistica() : Ley.vistaHistorico();
+}
+
+// Guardado de los contadores: se agrupa por día (como en «Mi ley de ventas»)
+const temporizadoresLey = {};
+function guardarDiaLey(fecha) {
+  clearTimeout(temporizadoresLey[fecha]);
+  temporizadoresLey[fecha] = setTimeout(() => {
+    const o = Ley.ley.dias[fecha] || { v: 0, f: 0, d: 0, df: 0 };
+    api(`/ley/dias/${fecha}`, { method: 'PUT', body: o }).catch(fallo);
+  }, 400);
+}
+
+function cambiarContador(k, n) {
+  Ley.poner(Ley.ley.sel, k, n);
+  guardarDiaLey(Ley.ley.sel);
+  try { navigator.vibrate?.(12); } catch { /* sin vibración */ }
+  pintarLey();
+}
+
+document.addEventListener('click', (e) => {
+  const el = e.target.closest('[data-ley]');
+  if (!el) return;
+  e.preventDefault();
+  const a = el.dataset.ley;
+  if (a === 'inc') return cambiarContador(el.dataset.k, Ley.val(Ley.ley.sel, el.dataset.k) + 1);
+  if (a === 'dec') return Ley.val(Ley.ley.sel, el.dataset.k) > 0 && cambiarContador(el.dataset.k, Ley.val(Ley.ley.sel, el.dataset.k) - 1);
+  if (a === 'edit') { Ley.ley.sel = el.dataset.date; location.hash = '#/panel/dia'; return; }
+  if (a === 'csv') {
+    const url = URL.createObjectURL(new Blob([Ley.csvLey()], { type: 'text/csv' }));
+    const link = Object.assign(document.createElement('a'), { href: url, download: `mi-ley-de-ventas-${Ley.iso(new Date())}.csv` });
+    document.body.append(link); link.click(); link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+    return;
+  }
+  if (Ley.navegar(a, el)) pintarLey();
+});
+document.addEventListener('change', async (e) => {
+  const t = e.target;
+  if (t.matches('[data-ley-num]')) return cambiarContador(t.dataset.leyNum, t.value);
+  if (t.matches('[data-ley-pick]') && t.value) { Ley.ley.sel = t.value; return pintarLey(); }
+  if (t.id === 'ley-goal') { Ley.ley.goal = Math.max(1, Math.round(+t.value) || 1); return; }
+  if (t.matches('[data-ley-importar]')) {
+    const f = t.files?.[0];
+    if (!f) return;
+    try {
+      let copia;
+      try { copia = JSON.parse(await f.text()); } catch { throw new Error('Ese archivo no es una copia de «Mi ley de ventas»'); }
+      const r = await api('/ley/importar', { method: 'POST', body: copia });
+      toast(`Importados ${r.dias} días ✅`);
+      recargarVista();
+    } catch (err) { fallo(err); }
+  }
+});
+document.addEventListener('input', (e) => {
+  if (e.target.id !== 'ley-goal') return;
+  const g = Math.max(1, Math.round(+e.target.value) || 1);
+  Ley.ley.goal = g;
+  const o = $('#ley-simout');
+  if (o) o.innerHTML = Ley.textoSimulador(g);
+});
+
+/** Lo del Panel que no estaba en «Mi ley de ventas»: objetivo y previsión, WhatsApp, base y semanas. */
+function seccionesPanel(d, act) {
   const a = d.actividad;
   const pr = d.prevision;
   const obj = d.objetivos;
@@ -549,23 +643,8 @@ async function vistaPanel() {
     .map(([k, t]) => `<div><h3>${t}</h3>${barras(semanas.map((s) => ({ etiqueta: s.etiqueta, valor: s[k], detalle: `Semana del ${s.etiqueta}` })))}</div>`)
     .join('');
   const wr = d.whatsapp.reactivacion;
-  $('#app').innerHTML = `
-    <div class="cabecera fija"><div><h1>Panel</h1><div class="sub">${esc(mesNombre[0].toUpperCase() + mesNombre.slice(1))}</div></div>
-      <button class="icono-btn" data-accion="recargar" aria-label="Actualizar">${I.recargar}</button></div>
-    <div class="registrar">
-      <button class="btn" data-accion="actividad" data-tipo="visita">${I.visita}+ Visita</button>
-      <button class="btn" data-accion="actividad" data-tipo="factura">${I.factura}+ Factura vista</button>
-      <button class="btn" data-accion="actividad" data-tipo="contrato">${I.contrato}+ Contrato</button>
-    </div>
-
-    <section class="seccion"><div class="seccion-titulo"><h2>Hoy</h2></div>
-      <div class="kpis">
-        <div class="kpi"><div class="etq">Visitas</div><div class="num">${a.hoy.visita}</div></div>
-        <div class="kpi"><div class="etq">Facturas vistas</div><div class="num">${a.hoy.factura}</div></div>
-        <div class="kpi"><div class="etq">Contratos</div><div class="num">${a.hoy.contrato}</div></div>
-      </div></section>
-
-    <section class="seccion"><div class="seccion-titulo"><h2>Objetivo del mes</h2><span class="cuenta">${pr.diasLaborablesRestantes} días laborables restantes</span></div>
+  return `
+    <section class="seccion"><div class="seccion-titulo"><h2>Objetivo · ${esc(d.mes?.nombre || 'del mes')}</h2><span class="cuenta">${pr.diasLaborablesRestantes} días laborables restantes</span></div>
       <div class="tarjeta">
         <div class="fila entre"><div><div class="meta">Contratos</div><div class="hero">${a.mes.contrato}<span class="meta" style="font-size:1.1rem"> / ${obj.contratos_mes}</span></div></div>
           ${pr.probObjetivo !== null ? `<div style="text-align:right"><div class="meta">Probabilidad de llegar</div><div class="hero">${pct(pr.probObjetivo)}</div></div>` : ''}</div>
@@ -580,9 +659,6 @@ async function vistaPanel() {
       <div class="tarjeta"><div class="fila entre"><span>Visitas</span><b>${a.semana.visita} / ${obj.visitas_semana}</b></div>
         <div class="barra-progreso"><div style="width:${progSem * 100}%"></div></div>
         <div class="meta" style="margin-top:8px">${a.semana.factura} facturas vistas · ${a.semana.contrato} contratos</div></div></section>
-
-    <section class="seccion"><div class="seccion-titulo"><h2>Conversión</h2><span class="cuenta">últimos 90 días</span></div>
-      <div class="kpis">${conv('visita_factura', 'Visita → factura')}${conv('factura_contrato', 'Factura → contrato')}${conv('visita_contrato', 'Visita → contrato')}</div></section>
 
     <section class="seccion"><div class="seccion-titulo"><h2>WhatsApp</h2><span class="cuenta">últimos 30 días</span></div>
       <div class="kpis">
@@ -607,15 +683,78 @@ async function vistaPanel() {
       <table class="tabla oculto" id="tabla-semanas"><thead><tr><th>Semana</th><th>Visitas</th><th>Facturas</th><th>Contratos</th><th>Mensajes</th></tr></thead>
       <tbody>${semanas.map((s) => `<tr><td>${esc(s.etiqueta)}</td><td>${s.visitas}</td><td>${s.facturas}</td><td>${s.contratos}</td><td>${s.mensajes}</td></tr>`).join('')}</tbody></table></div></section>
 
-    <section class="seccion"><div class="seccion-titulo"><h2>Últimos registros</h2></div>
+    ${act?.actividades?.length ? `<section class="seccion"><div class="seccion-titulo"><h2>Últimos registros</h2></div>
       <div class="tarjeta">${act.actividades.length ? act.actividades.map((x) => `<div class="fila entre" style="padding:6px 0">
         <span class="crece"><b style="font-weight:600">${TITULOS_ACT[x.tipo]}</b><span class="meta"> · ${fmtFecha(x.fecha)}${x.contacto_nombre ? ` · ${esc(x.contacto_nombre)}` : ''}${x.importe ? ` · ${euros(x.importe)}` : ''}</span></span>
-        <button class="btn mini fantasma" data-accion="borrar-actividad" data-id="${x.id}" aria-label="Borrar">✕</button></div>`).join('') : '<div class="meta">Registra tus visitas, facturas y contratos con los botones de arriba.</div>'}</div></section>`;
-  activarTooltips($('#app'));
+        <button class="btn mini fantasma" data-accion="borrar-actividad" data-id="${x.id}" aria-label="Borrar">✕</button></div>`).join('') : '<div class="meta">Registra tus visitas, facturas y contratos con los botones de arriba.</div>'}</div></section>
+` : ''}`;
 }
+
+// ───────────────────────── FACTURAS ─────────────────────────
+async function vistaFacturas(id) {
+  if (!id) return void ($('#app').innerHTML = Fac.pantallaLista((await api('/analisis')).analisis));
+  if (id === 'nueva' || id === 'editar') {
+    const { ajustes } = await api('/ajustes');
+    $('#app').innerHTML = Fac.pantallaEditor(ajustes);
+    return;
+  }
+  const { analisis } = await api(`/analisis/${id}`);
+  $('#app').innerHTML = Fac.pantallaInforme(analisis);
+}
+
+let ajustesFactura = null;
+let tempFactura;
+async function refrescarFactura() {
+  ajustesFactura ||= (await api('/ajustes')).ajustes;
+  const t = $('#factura-tarifas'); const r = $('#factura-resultado');
+  if (t) t.innerHTML = Fac.listaTarifas(ajustesFactura);
+  if (r) r.innerHTML = Fac.vistaPrevia(ajustesFactura);
+}
+document.addEventListener('input', (e) => {
+  const form = e.target.closest('[data-factura-form]');
+  if (!form) return;
+  Fac.leerFormulario(form);
+  clearTimeout(tempFactura);
+  tempFactura = setTimeout(() => refrescarFactura().catch(fallo), 250);
+});
+document.addEventListener('change', async (e) => {
+  const el = e.target;
+  if (el.matches('[data-factura-tarifa]')) {
+    Fac.borrador.tarifaId = el.value;
+    return refrescarFactura().catch(fallo);
+  }
+  if (!el.matches('[data-factura-archivo]')) return;
+  const archivo = el.files?.[0];
+  if (!archivo) return;
+  const prog = $('#factura-progreso');
+  const decir = (txt) => { prog.textContent = txt; prog.classList.remove('oculto'); };
+  try {
+    await Fac.leerArchivo(archivo, decir);
+    ajustesFactura = (await api('/ajustes')).ajustes;
+    $('#app').innerHTML = Fac.pantallaEditor(ajustesFactura);
+  } catch (err) {
+    decir(`⚠️ ${err.message}`);
+  }
+});
 
 // ───────────────────────── AJUSTES ─────────────────────────
 const DIAS = [[1, 'L'], [2, 'M'], [3, 'X'], [4, 'J'], [5, 'V'], [6, 'S'], [0, 'D']];
+
+/** Una tarifa en el editor de Ajustes → Tarifas. */
+function filaTarifa(tf, i) {
+  const n = (name, label, v, step = '0.000001') => `<label class="campo">${label}<input name="${name}" type="number" inputmode="decimal" step="${step}" min="0" value="${esc(v ?? '')}" required></label>`;
+  return `<div class="tarifa-edit tarjeta" data-id="${esc(tf.id)}">
+    <div class="fila entre"><b>Tarifa ${i + 1}</b><button type="button" class="btn mini fantasma peligro" data-accion="tarifa-quitar">Quitar</button></div>
+    <label class="campo">Nombre<input name="nombre" value="${esc(tf.nombre)}" placeholder="Ej.: Plan Estable 24h" required></label>
+    <label class="campo">Compañía<input name="comercializadora" value="${esc(tf.comercializadora)}" placeholder="Opcional"></label>
+    <div class="meta" style="margin-top:8px">Energía (€/kWh). Si es precio único, pon el mismo en los tres.</div>
+    <div class="rejilla-3">${n('e0', 'Punta', tf.energia[0])}${n('e1', 'Llano', tf.energia[1])}${n('e2', 'Valle', tf.energia[2])}</div>
+    <div class="meta" style="margin-top:8px">Potencia (€ por kW y día)</div>
+    <div class="rejilla-2">${n('p0', 'P1 punta', tf.potencia[0])}${n('p1', 'P2 valle', tf.potencia[1])}</div>
+    <label class="campo">Cuota fija (€/mes)<input name="cuota_mes" type="number" inputmode="decimal" step="0.01" min="0" value="${esc(tf.cuota_mes || 0)}"></label>
+    <label class="campo">Notas para el estudio<input name="notas" value="${esc(tf.notas)}" placeholder="Ej.: precio fijo 12 meses, sin permanencia"></label>
+  </div>`;
+}
 
 function editorPlantillas(tipo, lista, ayuda) {
   return `<form data-form="plantillas" data-tipo="${tipo}"><div class="meta">${ayuda}</div>
@@ -676,7 +815,17 @@ async function vistaAjustes(seccion) {
 
     ${bloque('panel', '📊 Objetivos del panel', `${a.objetivo_contratos_mes} contratos/mes · ${a.objetivo_visitas_semana} visitas/semana`, `<form data-form="ajustes">
       <div class="rejilla-2">${num('objetivo_contratos_mes', 'Contratos al mes')}${num('objetivo_visitas_semana', 'Visitas a la semana')}</div>
-      ${num('comision_media', 'Comisión media por contrato (€)', 'step="0.01" min="0" inputmode="decimal"')}</form>`)}
+      ${num('comision_media', 'Comisión media por contrato (€)', 'step="0.01" min="0" inputmode="decimal"')}
+      ${num('dia_inicio_mes', 'El mes comercial empieza el día', 'min="1" max="28"')}<div class="meta">Con 27, «enero» va del 27 de diciembre al 26 de enero. Pon 1 para el mes natural.</div></form>`)}
+
+    ${bloque('tarifas', '💶 Tarifas para los estudios', `${(a.tarifas || []).length} tarifa(s) · IVA ${a.iva} %`, `
+      <div class="meta">Las tarifas que puedes ofrecer ahora. Salen al analizar una factura y eliges con cuál comparar. Cambia los precios cuando cambien.</div>
+      <form data-form="tarifas"><div id="lista-tarifas">${(a.tarifas || []).map(filaTarifa).join('')}</div>
+        <button type="button" class="btn ancho" style="margin-top:10px" data-accion="tarifa-nueva">＋ Añadir tarifa</button>
+        <button class="btn primario ancho" style="margin-top:8px">Guardar tarifas</button></form>
+      <form data-form="ajustes" style="margin-top:14px"><div class="meta">Impuestos (cámbialos solo si cambia la ley)</div>
+        <div class="rejilla-3">${num('iva', 'IVA (%)', 'step="0.01" min="0" inputmode="decimal"')}${num('impuesto_electrico', 'Imp. eléctrico (%)', 'step="0.00000001" min="0" inputmode="decimal"')}${num('alquiler_contador_dia', 'Contador (€/día)', 'step="0.00001" min="0" inputmode="decimal"')}</div>
+        <div class="meta">El alquiler del contador se usa solo si la factura no lo trae.</div></form>`)}
 
     ${LOCAL ? '' : bloque('avisos', '⏰ Recordatorios', a.aviso_resumen_manana ? 'Resumen por la mañana activado' : 'Resumen desactivado', `<form data-form="ajustes">
       ${chk('aviso_resumen_manana', 'Resumen al empezar el día')}
@@ -828,6 +977,57 @@ async function accion(el, e) {
     case 'elegir-agenda': return elegirDeAgenda(el.closest('form'));
     case 'importar-agenda': return importarDeAgenda(el.closest('form'));
     case 'cambiar-cuenta': return pintarCuenta(valor);
+    case 'factura-nueva': {
+      const contacto = el.dataset.contacto;
+      Fac.nuevoBorrador(contacto ? { contacto_id: Number(contacto), contacto_nombre: nombreLimpio(el.dataset.nombre || '') } : {});
+      ajustesFactura = null;
+      location.hash = '#/facturas/nueva';
+      return;
+    }
+    case 'factura-guardar': {
+      ajustesFactura ||= (await api('/ajustes')).ajustes;
+      const estudio = Fac.estudioActual(ajustesFactura);
+      if (!estudio) throw new Error('Completa los datos y elige una tarifa');
+      const { analisis } = Fac.borrador.id
+        ? await api(`/analisis/${Fac.borrador.id}`, { method: 'PUT', body: estudio })
+        : await api('/analisis', { method: 'POST', body: estudio });
+      toast('Estudio guardado ✅');
+      location.hash = `#/facturas/${analisis.id}`;
+      return;
+    }
+    case 'factura-editar': {
+      const { analisis } = await api(`/analisis/${id}`);
+      Fac.cargarBorrador(analisis);
+      ajustesFactura = null;
+      location.hash = '#/facturas/editar';
+      return;
+    }
+    case 'factura-borrar':
+      if (!confirm('¿Borrar este estudio?')) return;
+      await api(`/analisis/${id}`, { method: 'DELETE' });
+      toast('Estudio borrado');
+      location.hash = '#/facturas';
+      return;
+    case 'factura-pdf': window.print(); return;
+    case 'factura-whatsapp': {
+      const { analisis: a } = await api(`/analisis/${id}`);
+      let tel = '';
+      let nombre = primerNombre(a.cliente);
+      if (a.contacto_id) {
+        const { contacto } = await api(`/contactos/${a.contacto_id}`).catch(() => ({}));
+        if (contacto) { tel = contacto.telefono; nombre = primerNombre(contacto.nombre) || nombre; }
+      }
+      const texto = Fac.textoWhatsApp(a, nombre);
+      window.open(`https://wa.me/${tel}?text=${encodeURIComponent(texto)}`, '_blank', 'noopener');
+      return;
+    }
+    case 'tarifa-nueva': {
+      const lista = $('#lista-tarifas');
+      lista.insertAdjacentHTML('beforeend', filaTarifa({ id: '', nombre: '', comercializadora: '', potencia: ['', ''], energia: ['', '', ''], cuota_mes: 0, notas: '' }, lista.children.length));
+      lista.lastElementChild.querySelector('input').focus();
+      return;
+    }
+    case 'tarifa-quitar': el.closest('.tarifa-edit').remove(); return;
     case 'invitar': {
       const url = new URL('./', location.href).href;
       const texto = 'Te paso la app que uso para mis contactos de WhatsApp: te dice a quién escribir cada día y hace los seguimientos sola. Crea tu cuenta gratis aquí:';
@@ -986,6 +1186,17 @@ document.addEventListener('submit', async (e) => {
   const datos = Object.fromEntries(new FormData(f));
   try {
     switch (f.dataset.form) {
+      case 'tarifas': {
+        const tarifas = [...f.querySelectorAll('.tarifa-edit')].map((x) => {
+          const v = (k) => x.querySelector(`[name=${k}]`).value;
+          return { id: x.dataset.id, nombre: v('nombre'), comercializadora: v('comercializadora'), energia: [v('e0'), v('e1'), v('e2')], potencia: [v('p0'), v('p1')], cuota_mes: v('cuota_mes') || 0, notas: v('notas') };
+        });
+        await api('/ajustes', { method: 'PUT', body: { tarifas } });
+        ajustesFactura = null;
+        toast('Tarifas guardadas ✅');
+        recargarVista();
+        break;
+      }
       case 'registro': {
         try {
           await api('/registro', { method: 'POST', body: datos });

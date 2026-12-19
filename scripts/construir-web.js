@@ -14,6 +14,8 @@ fs.rmSync(salida, { recursive: true, force: true });
 fs.cpSync(de('public'), salida, { recursive: true });
 fs.cpSync(de('src'), path.join(salida, 'src'), { recursive: true });
 fs.cpSync(de('nav'), path.join(salida, 'nav'), { recursive: true });
+fs.mkdirSync(path.join(salida, 'public'));
+for (const f of ['factura.js', 'nombres.js']) fs.copyFileSync(de('public', f), path.join(salida, 'public', f));
 fs.mkdirSync(path.join(salida, 'vendor'));
 for (const f of ['sql-wasm.js', 'sql-wasm.wasm']) {
   fs.copyFileSync(de('node_modules', 'sql.js', 'dist', f), path.join(salida, 'vendor', f));

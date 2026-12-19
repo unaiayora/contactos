@@ -39,13 +39,13 @@ Escribir / Llamar · en qué paso del seguimiento está · cambiar de lista · *
 - **Últimas 8 semanas**: gráficos de visitas, facturas, contratos y mensajes (con «Ver tabla»).
 
 ## Ajustes útiles
-- Objetivo diario (40), meses para reactivar (3), días y horario en que se escribe.
+- Objetivo diario (30), meses para reactivar (3), días y horario en que se escribe.
 - Días entre mensajes de seguimiento y número de mensajes (añadir o quitar en *Mensajes de seguimiento*).
 - Textos de los mensajes: usa `{nombre}` para el nombre del cliente y `{mi_nombre}` para el tuyo.
 - **Importar contactos**: CSV de Excel o Google Contacts, o el `.vcf` que exporta la agenda del móvil.
 - **Notificaciones**: «Activar en este móvil». En iPhone, primero añade la app a la pantalla de inicio.
 
 ## Consejos
-- Mejor 40 mensajes personales que 200 genéricos: menos bloqueos y más respuestas.
+- Mejor 30 mensajes personales que 200 genéricos: menos bloqueos y más respuestas.
 - Revisa cada mes en el panel qué mensaje de seguimiento funciona peor y cámbialo.
 - Haz una copia de seguridad de vez en cuando (Ajustes → Copias de seguridad).
